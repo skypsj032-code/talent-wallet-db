@@ -24,7 +24,7 @@ let find=x=>d.users.find(u=>u.id===x),me=find(d.sid[key]?.end>Date.now()?d.sid[k
 const validDay=x=>{let m=+x.slice(0,2),day=+x.slice(2);return m>=1&&m<=12&&day>0&&day<=new Date(Date.UTC(2000,m,0)).getUTCDate()}
 let issued
 const real=x=>typeof x=='string'&&/^[가-힣a-zA-Z][가-힣a-zA-Z ·'-]{0,28}[가-힣a-zA-Z]$/.test(x)&&x!='관리자'&&x!=='admin'
-const byName=x=>d.users.find(u=>u.name===x)
+const byName=x=>d.users.find(u=>u.id!=='admin'&&u.name===x)
 let valid=()=>typeof p=='string'&&p.length>=10&&p.length<=128
 if(!d.users.length&&op!='setup')return send({setup:true})
 if(op=='setup'&&!row){id='admin';if(!real(name)||confirm!==name)return bad('실명과 실명 확인 칸을 확인해 주세요.')
