@@ -1,5 +1,5 @@
 const day=t=>new Date(t+32400000).toISOString().slice(0,10)
-export function summary(d,period,now,privateView){
+export function summary(d,period,now,privateView,named=false){
  const today=day(now),days=period==='7'?7:30
  const dates=Array.from({length:days},(_,i)=>day(now-(days-1-i)*86400000))
  const start=period==='all'?'':dates[0]
@@ -14,6 +14,13 @@ export function summary(d,period,now,privateView){
   amounts.set(x.id,(amounts.get(x.id)||0)+x.n)
  }
  const result={total,count,daily,members:members.length,received:amounts.size,trend:[...series],now}
+ const sorted=members.filter(u=>u.bal>0).sort((a,b)=>b.bal-a.bal)
+ let rank=0
+ result.ranking=sorted.map((u,i)=>{
+  if(!i||sorted[i-1].bal!==u.bal)rank=i+1
+  return {rank,balance:u.bal,...(named?{name:u.name}:{})}
+ })
+ result.named=named
  if(privateView)result.people=members.filter(u=>u.bal>0).map(u=>({name:u.name,amount:amounts.get(u.id)||0,balance:u.bal})).sort((a,b)=>b.amount-a.amount)
  return result
 }
@@ -33,7 +40,9 @@ export async function board(request,env){
    const key=request.headers.get('Authorization')?.replace(/^Bearer /,'')
    if(!key||d.sid[key]?.id!=='admin'||!(d.sid[key].end>now))return reply({},403)
   }
-  const result=summary(d,url.searchParams.get('period'),now,privateView)
+  const session=d.sid[request.headers.get('Authorization')?.replace(/^Bearer /,'')]
+  const named=!!(session?.end>now&&d.users.some(u=>u.id===session.id))
+  const result=summary(d,url.searchParams.get('period'),now,privateView,named)
   if(!privateView){const token=request.headers.get('Authorization')?.replace(/^Bearer /,'')
   result.admin=!!(token&&d.sid[token]?.id==='admin'&&d.sid[token]?.end>now)}
   return reply(result)
@@ -53,17 +62,34 @@ progress{width:100%;height:12px;accent-color:#177b68}#chart{height:235px;display
 table{border-collapse:collapse;width:100%}td,th{text-align:right;border-bottom:1px solid #edf1f6;padding:12px 4px}td:first-child,th:first-child{text-align:left}
 footer{margin:20px 0}#status{color:#116854}#status.err{color:#a43928}
 @media(max-width:720px){main{padding:18px 4%}.grid{grid-template-columns:1fr 1fr;gap:10px}.hero{grid-column:1/-1}.row{gap:6px}button,a{font-size:14px;padding:9px 10px}#chart{height:160px;gap:3px}.bar i{font-size:11px}small{font-size:13px}nav{margin:16px 0}article strong{font-size:28px}.hero strong{font-size:40px}}
+main{max-width:1640px;padding:clamp(16px,3vw,46px) clamp(12px,3vw,52px)}.layout{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;margin-top:24px}.layout>*{min-width:0}
+.heading,nav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 14px;min-height:48px}
+h1,nav h2{font-size:clamp(22px,2vw,32px);margin:0}.panel{padding:14px;margin:0}.panel>small{display:block;padding:12px 6px 2px}
+#ranking{overflow:auto;max-height:clamp(250px,54vh,640px);scrollbar-width:thin}
+.place{display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:10px;border-bottom:1px solid #e9edf4;padding:15px 7px;font-size:clamp(15px,1.15vw,20px)}
+.place b{overflow-wrap:anywhere}.place strong{font-size:1.15em}.place em{font-style:normal;font-weight:750;text-align:center;background:#edf2fa;border-radius:12px;padding:7px 0;font-size:14px}
+.place:first-child{background:linear-gradient(110deg,#112541,#284b70);color:white;border-radius:14px;padding:22px 10px;border:0}
+.place[data-r="1"] em{background:#ffde93;color:#50330a}.place[data-r="2"] em{background:#dae2ed;color:#3e536d}.place[data-r="3"] em{background:#f8dfcd;color:#794522}
+.place:first-child strong{color:#ffde93}.empty{padding:34px 8px;text-align:center;color:#61728c}
+.grid{gap:clamp(8px,1vw,18px);grid-template-columns:minmax(0,1.25fr) repeat(2,minmax(0,1fr))}article{padding:clamp(12px,1.35vw,22px)}article strong{font-size:clamp(25px,2.35vw,42px)}#chart{gap:clamp(2px,.45vw,8px);height:clamp(165px,26vh,340px)}
+#tabs{display:flex;max-width:100%}#tabs button{padding:9px clamp(7px,1.1vw,16px);white-space:nowrap}
+@media(min-width:960px){.layout{grid-template-columns:minmax(320px, .56fr) minmax(0,1fr)}#ranking{max-height:clamp(460px,62vh,840px)}}
+@media(max-width:720px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.heading,nav{min-height:0}.layout{margin-top:20px}.panel{padding:10px}.place{padding:12px 5px}.hero strong{font-size:34px}header button,header a{padding:8px;font-size:13px}#chart{gap:2px}.bar i{font-size:10px}}
+@media(max-width:410px){#tabs{width:100%}#tabs button{flex:1}.place{grid-template-columns:34px minmax(0,1fr) auto;gap:6px}.place strong{font-size:15px}section{padding:12px}.bar i{font-size:9px}}
 </style>
 <main>
 <header><b>✦　달란트 지갑</b><div><button id="full">전체 화면</button> <a href="/">지갑으로 ↗</a></div></header>
-<nav><h1>전체 지급 현황</h1><div id="tabs"><button data-p="7" aria-pressed="false">최근 7일</button><button data-p="30" aria-pressed="false">최근 30일</button><button data-p="all" aria-pressed="true">전체</button></div></nav>
+<div class="layout"><div class="leaders">
+<div class="heading"><h1>달란트 순위</h1><small>현재 잔액 기준</small></div>
+<section class="panel"><div id="ranking" role="list" aria-label="달란트 순위">순위를 불러오는 중…</div><small id="rankNote"></small></section></div>
+<div class="stats"><nav><h2>전체 지급 현황</h2><div id="tabs"><button data-p="7" aria-pressed="false">최근 7일</button><button data-p="30" aria-pressed="false">최근 30일</button><button data-p="all" aria-pressed="true">전체</button></div></nav>
 <div class="grid">
 <article class="hero"><b id="label">누적 지급 달란트</b><strong id="total">—</strong><small id="today">오늘 지급량 확인 중</small></article>
 <article><b>지급 횟수</b><strong id="count">—</strong><small id="average">건당 평균 —</small></article>
 <article><b>받은 부서원</b><strong id="received">—</strong><progress value="0" max="100" id="meter" aria-label="지급받은 부서원 비율"></progress><br><small id="members">등록 인원 확인 중</small></article>
 </div>
 <section><div class="row"><h2 id="trend">일별 지급량</h2><small id="inspect"></small></div><div id="chart"></div><small id="hint"></small></section>
-<footer class="row"><small role="status" id="status">집계 중…</small><button id="refresh">↻ 새로고침</button></footer>
+</div></div><footer class="row"><small role="status" id="status">집계 중…</small><button id="refresh">↻ 새로고침</button></footer>
 <button hidden id="detail">관리자용 개인별 집계 열기</button>
 <section hidden id="private"><h2>개인별 지급 현황</h2><p class="muted">관리자 전용 · 화면 공유 전에 닫아 주세요.</p><table><thead><tr><th>이름</th><th>기간 지급량</th><th>현재 잔액</th></tr></thead><tbody id="rows"></tbody></table></section>
 </main>
@@ -71,7 +97,21 @@ footer{margin:20px 0}#status{color:#116854}#status.err{color:#a43928}
 const $=id=>document.getElementById(id),num=n=>n.toLocaleString('ko-KR'),put=(id,v)=>$(id).textContent=v
 let period='all',detail=false,seq=0
 function hide(){detail=false;$('private').hidden=true;$('rows').replaceChildren();put('detail','관리자용 개인별 집계 열기')}
+function drawRanks(d){
+ const box=$('ranking'),pos=box.scrollTop
+ box.replaceChildren()
+ if(!d.ranking.length){let msg=document.createElement('div');msg.className='empty';msg.textContent='첫 달란트가 지급되면 순위가 표시돼요.';box.append(msg)}
+ for(const u of d.ranking){
+  const line=document.createElement('div');line.className='place';line.dataset.r=u.rank;line.setAttribute('role','listitem')
+  const badge=document.createElement('em'),name=document.createElement('b'),points=document.createElement('strong')
+  badge.textContent=u.rank+'위';name.textContent=u.name||'익명 부서원';points.textContent=num(u.balance)+' 달란트'
+  line.append(badge,name,points);box.append(line)
+ }
+ box.scrollTop=pos
+ put('rankNote',d.ranking.length?(d.named?'동점자는 공동 순위로 표시돼요.':'로그인하면 부서원 이름을 볼 수 있어요.'):'')
+}
 function render(d){
+ drawRanks(d)
  put('label',period==='all'?'누적 지급 달란트':'최근 '+period+'일 지급 달란트')
  put('total',num(d.total));put('count',num(d.count)+'건');put('today','오늘 +'+num(d.daily)+' 달란트')
  put('average','건당 평균 '+(d.count?num(Math.round(d.total/d.count*10)/10):'0')+' 달란트')
@@ -106,7 +146,7 @@ async function update(){
  const d=await res.json();if(id!==seq)return
  if(d.waiting)throw Error('관리자 최초 설정 후 집계가 시작돼요.')
  $('detail').hidden=!d.admin&&!detail;render(d);$('status').className='';put('status','● '+new Date(d.now).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul'})+' 기준 · 한국 시간 · 30초마다 갱신')
- }catch(e){if(id===seq){hide();$('status').className='err';put('status',e.name==='Error'?e.message:'연결을 확인하고 다시 시도해 주세요.')}}
+ }catch(e){if(id===seq){hide();put('ranking','순위를 불러오지 못했어요.');put('rankNote','');$('status').className='err';put('status',e.name==='Error'?e.message:'연결을 확인하고 다시 시도해 주세요.')}}
 }
 $('tabs').onclick=e=>{if(!e.target.dataset.p)return;period=e.target.dataset.p;for(const b of $('tabs').children)b.setAttribute('aria-pressed',String(b.dataset.p===period));$('private').hidden=true;update()}
 $('refresh').onclick=update
@@ -115,6 +155,6 @@ $('detail').onclick=()=>{if(detail){hide();seq++}else{detail=true;update()}}
 $('full').hidden=!document.fullscreenEnabled
 $('full').onclick=()=>{hide();seq++;if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){hide();seq++}else update()})
-window.onpagehide=()=>{seq++;hide()}
+window.onpagehide=()=>{seq++;hide();$('ranking').replaceChildren()};window.onpageshow=e=>{if(e.persisted)update()}
 update();setInterval(()=>{if(!document.hidden)update()},30000)
 </script></html>`
