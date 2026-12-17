@@ -1,3 +1,4 @@
+import {effects} from './effects.js'
 const day=t=>new Date(t+32400000).toISOString().slice(0,10)
 export function summary(d,period,now,privateView,named=false){
  const today=day(now),days=period==='7'?7:30
@@ -27,7 +28,7 @@ export function summary(d,period,now,privateView,named=false){
 export async function board(request,env){
  const url=new URL(request.url)
  const headers={'Cache-Control':'no-store','X-Robots-Tag':'noindex','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer'}
- if(url.pathname!='/board/data')return new Response(page,{headers:{...headers,'Content-Type':'text/html;charset=UTF-8'}})
+ if(url.pathname!='/board/data')return new Response(page.replace('<script>',()=>effects+'<script>'),{headers:{...headers,'Content-Type':'text/html;charset=UTF-8'}})
  const reply=(data,status=200)=>Response.json(data,{headers,status})
  const privateView=request.method==='POST'
  if(privateView&&request.headers.get('origin')!==url.origin)return reply({},403)
@@ -97,7 +98,16 @@ h1,nav h2{font-size:clamp(22px,2vw,32px);margin:0}.panel{padding:14px;margin:0}.
 const $=id=>document.getElementById(id),num=n=>n.toLocaleString('ko-KR'),put=(id,v)=>$(id).textContent=v
 let period='all',detail=false,seq=0
 function hide(){detail=false;$('private').hidden=true;$('rows').replaceChildren();put('detail','관리자용 개인별 집계 열기')}
-function drawRanks(d){
+let prevBoard,prevPeriod
+function drawRanks(d,old,delta){
+ const before=Array.from($('ranking').querySelectorAll('.place'),el=>el.getBoundingClientRect().top)
+ const free=new Set((old?.ranking||[]).map((_,i)=>i))
+ const match=d.ranking.map(u=>{
+  const i=[...free].find(j=>d.named?old.ranking[j].name===u.name:old.ranking[j].balance===u.balance)
+  free.delete(i);return i
+ })
+ if(!d.named&&free.size===1&&match.filter(i=>i===undefined).length===1)match[match.indexOf(undefined)]=[...free][0]
+
  const box=$('ranking'),pos=box.scrollTop
  box.replaceChildren()
  if(!d.ranking.length){let msg=document.createElement('div');msg.className='empty';msg.textContent='첫 달란트가 지급되면 순위가 표시돼요.';box.append(msg)}
@@ -108,15 +118,44 @@ function drawRanks(d){
   line.append(badge,name,points);box.append(line)
  }
  box.scrollTop=pos
+ if(delta>0&&!still())Array.from(box.querySelectorAll('.place')).forEach((line,i)=>{
+  const j=match[i],was=old.ranking[j],u=d.ranking[i],dy=before[j]-line.getBoundingClientRect().top
+  const changed=u.balance>(was?.balance||0)
+  if(changed||Math.abs(dy)>1){
+   const start=Number.isFinite(dy)?Math.min(420,Math.max(-420,dy)):48
+   line.animate([{transform:'translateY('+start+'px)',opacity:was?1:0},{transform:'translateY(0)',opacity:1}],{duration:850,easing:'cubic-bezier(.2,.85,.2,1)'})
+  }
+  if(changed){
+   rise(line.querySelector('strong'),was?.balance||0,u.balance,'',' 달란트')
+   line.style.position='relative';line.style.zIndex=2
+   line.animate([{boxShadow:'inset 0 0 0 0 transparent'},{boxShadow:'inset 0 0 0 3px #f9bf4c,inset 0 0 32px #ffcb5770',offset:.36},{boxShadow:'inset 0 0 0 0 transparent'}],2300)
+   if(was&&was.rank>u.rank){
+    const tag=document.createElement('small');tag.textContent=' ▲'+(was.rank-u.rank);tag.style.color=i?'#087354':'#9df6ca'
+    line.querySelector('b').append(tag);setTimeout(()=>tag.remove(),4000)
+   }
+  }
+ })
  put('rankNote',d.ranking.length?(d.named?'동점자는 공동 순위로 표시돼요.':'로그인하면 부서원 이름을 볼 수 있어요.'):'')
 }
 function render(d){
- drawRanks(d)
+ const old=prevBoard&&prevBoard.named===d.named?prevBoard:null
+ const sum=x=>x.ranking.reduce((a,b)=>a+b.balance,0)
+ const delta=old?sum(d)-sum(old):0
+ const same=old&&prevPeriod===period
+ const heights=Array.from($('chart').children,b=>b.style.height)
+ prevBoard=d;prevPeriod=period
+ drawRanks(d,old,delta)
+ if(delta>0)award('board',delta,'달란트')
  put('label',period==='all'?'누적 지급 달란트':'최근 '+period+'일 지급 달란트')
  put('total',num(d.total));put('count',num(d.count)+'건');put('today','오늘 +'+num(d.daily)+' 달란트')
  put('average','건당 평균 '+(d.count?num(Math.round(d.total/d.count*10)/10):'0')+' 달란트')
  put('received',num(d.received)+'명');let ratio=d.members?Math.round(d.received*100/d.members):0
  $('meter').value=ratio;put('members','등록 '+num(d.members)+'명 중 '+ratio+'%')
+ if(same&&delta>0){
+  for(const [key,suffix] of [['total',''],['count','건'],['received','명']])if(d[key]>old[key])rise($(key),old[key],d[key],'',suffix)
+  if(d.daily>old.daily)rise($('today'),old.daily,d.daily,'오늘 +',' 달란트')
+  if(!still())$('total').parentElement.animate([{transform:'scale(1)'},{transform:'scale(1.035)',filter:'brightness(1.35)'},{transform:'scale(1)',filter:'brightness(1)'}],1000)
+ }
  const long=d.trend.length>7,max=Math.max(1,...d.trend.map(x=>x[1]))
  put('trend','최근 '+d.trend.length+'일 지급량');put('inspect','단위 · 달란트')
  $('chart').replaceChildren()
@@ -127,6 +166,7 @@ function render(d){
  if(!long||i%7===0&&i<27||i===29){const t=document.createElement('span');t.textContent=day;bar.append(t)}
  if(!long&&n&&n<10000){let t=document.createElement('i');t.textContent=num(n);bar.append(t)}
  bar.onclick=bar.onfocus=bar.onmouseenter=()=>put('inspect',desc);$('chart').append(bar)
+ if(!still()&&(!same||heights[i]!==bar.style.height))bar.animate([{height:same?heights[i]||'0%':'0%'},{height:bar.style.height}],{duration:780,delay:same?0:i*13,easing:'ease-out',fill:'backwards'})
  })
  put('hint',d.trend.some(x=>x[1])?'막대를 선택하면 해당 날짜의 지급량이 표시돼요.':'이 기간에는 지급 내역이 없어요.')
  if(detail&&d.people){
