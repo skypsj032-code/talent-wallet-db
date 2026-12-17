@@ -78,6 +78,6 @@ let v=JSON.stringify(d)
 if(new TextEncoder().encode(v).length>1700000)return bad('저장 용량을 확인해 주세요.')
 let res=await(row?q('update wallet set v=? where k=1 and v=?').bind(v,row.v):q('insert or ignore into wallet values(1,?)').bind(v)).run()
 if(!res.meta.changes)return bad('다른 변경이 있어요. 다시 시도해 주세요.')}
-return send({issued,key,admin,team:d.team,unit:d.unit,name:me.name,bal:me.bal,users:d.users.slice(1).map(({id,name,bal})=>({id:admin?id:'',name,bal})).sort((a,b)=>b.bal-a.bal),logs:d.logs.filter(x=>admin||x.id==me.id).slice(0,100)})
+return send({issued,key,admin,team:d.team,unit:d.unit,name:me.name,bal:me.bal,users:d.users.slice(1).filter(u=>admin||u.bal>0).map(({id,name,bal})=>({id:admin?id:'',name,bal})).sort((a,b)=>b.bal-a.bal),logs:d.logs.filter(x=>admin||x.id==me.id).slice(0,100)})
 }}
 
