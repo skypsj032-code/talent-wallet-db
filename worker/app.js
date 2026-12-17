@@ -1,7 +1,9 @@
+import {demo} from './demo.js'
 import {effects} from './effects.js'
 import {board} from './board.js'
 import api from './index.js'
 export default {fetch(request,env){
+if(/^\/test(?:\/|$)/.test(new URL(request.url).pathname))return demo(request,env)
 if(['/board','/board/','/board/data'].includes(new URL(request.url).pathname))return board(request,env)
 if(new URL(request.url).pathname==='/api')return api.fetch(request,env).catch(()=>Response.json({error:'서버 처리에 실패했어요. 저장 여부를 확인해 주세요.'},{status:500}))
 return new Response(html.replace('<script>',()=>effects+'<script>'),{headers:{'Content-Type':'text/html;charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex'}})
