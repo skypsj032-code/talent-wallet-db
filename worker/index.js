@@ -27,13 +27,19 @@ const real=x=>typeof x=='string'&&/^[가-힣a-zA-Z][가-힣a-zA-Z ·'-]{0,28}[�
 const byName=x=>d.users.find(u=>u.name===x)
 let valid=()=>typeof p=='string'&&p.length>=10&&p.length<=128
 if(!d.users.length&&op!='setup')return send({setup:true})
-if(op=='setup'&&!row){id='admin';if(!SETUP_KEY||SETUP_KEY.length<20||code!==SETUP_KEY||!real(name)||confirm!==name||repeat!==p||!valid())return bad('설정 코드, 실명과 비밀번호를 확인해 주세요.')
+if(op=='setup'&&!row){id='admin';if(!real(name)||confirm!==name)return bad('실명과 실명 확인 칸을 확인해 주세요.')
+if(repeat!==p)return bad('두 비밀번호가 달라요.')
+if(!valid())return bad('새 비밀번호는 10~128자로 입력해 주세요.')
+if(!SETUP_KEY||SETUP_KEY.length<20)return bad('Cloudflare에서 SETUP_KEY를 20자 이상으로 설정한 뒤 다시 배포해 주세요.')
+if(code!==SETUP_KEY)return bad('관리자 설정 코드가 Cloudflare의 SETUP_KEY와 달라요.')
 let salt=crypto.randomUUID();me={id,name,salt,h:await hash(p,salt),bal:0};d.users.push(me)}
 else if(op=='verify'||op=='activate'){
 me=byName(name)
 if(!me?.birthHash||me.h||typeof pin!='string'||!/^\d{4}$/.test(pin)||await hash(pin,me.salt)!==me.birthHash)return bad('등록된 실명과 생일 4자리를 확인해 주세요.')
 if(op=='verify')return send({verified:true})
-if(confirm!==name||!valid()||p!==repeat)return bad('본인 이름과 비밀번호를 다시 확인해 주세요.')
+if(confirm!==name)return bad('실명을 다시 확인해 주세요.')
+if(p!==repeat)return bad('두 비밀번호가 달라요.')
+if(!valid())return bad('새 비밀번호는 10~128자로 입력해 주세요.')
 me.salt=crypto.randomUUID();me.h=await hash(p,me.salt);delete me.birthHash;delete me.birthday;delete me.invite;delete me.until
 }
 else if(op=='login'){me=byName(name);if(!me?.h||(me.id=='admin')!==(role=='admin')||typeof p!='string'||await hash(p,me.salt)!=me.h)return bad('아이디와 비밀번호를 확인해 주세요.')}
