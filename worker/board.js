@@ -14,7 +14,7 @@ export function summary(d,period,now,privateView){
   amounts.set(x.id,(amounts.get(x.id)||0)+x.n)
  }
  const result={total,count,daily,members:members.length,received:amounts.size,trend:[...series],now}
- if(privateView)result.people=members.map(u=>({name:u.name,amount:amounts.get(u.id)||0,balance:u.bal})).sort((a,b)=>b.amount-a.amount)
+ if(privateView)result.people=members.filter(u=>u.bal>0).map(u=>({name:u.name,amount:amounts.get(u.id)||0,balance:u.bal})).sort((a,b)=>b.amount-a.amount)
  return result
 }
 export async function board(request,env){
@@ -91,6 +91,7 @@ function render(d){
  put('hint',d.trend.some(x=>x[1])?'막대를 선택하면 해당 날짜의 지급량이 표시돼요.':'이 기간에는 지급 내역이 없어요.')
  if(detail&&d.people){
  $('rows').replaceChildren()
+ if(!d.people.length){const c=$('rows').insertRow().insertCell();c.colSpan=3;c.textContent='아직 달란트를 받은 부서원이 없어요.'}
  for(let u of d.people){let r=$('rows').insertRow();for(let x of [u.name,num(u.amount),num(u.balance)])r.insertCell().textContent=x}
  $('private').hidden=false;put('detail','개인별 집계 닫기')
  }
