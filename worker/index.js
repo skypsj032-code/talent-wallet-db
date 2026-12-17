@@ -23,7 +23,7 @@ let d=row?JSON.parse(row.v):{team:'우리 부서',unit:'달란트',users:[],logs
 let find=x=>d.users.find(u=>u.id===x),me=find(d.sid[key]?.end>Date.now()?d.sid[key].id:null),bad=error=>send({error})
 const validDay=x=>{let m=+x.slice(0,2),day=+x.slice(2);return m>=1&&m<=12&&day>0&&day<=new Date(Date.UTC(2000,m,0)).getUTCDate()}
 let issued
-const real=x=>typeof x=='string'&&/^[가-힣a-zA-Z][가-힣a-zA-Z ·'-]{0,28}[가-힣a-zA-Z]$/.test(x)&&x!='관리자'
+const real=x=>typeof x=='string'&&/^[가-힣a-zA-Z][가-힣a-zA-Z ·'-]{0,28}[가-힣a-zA-Z]$/.test(x)&&x!='관리자'&&x!=='admin'
 const byName=x=>d.users.find(u=>u.name===x)
 let valid=()=>typeof p=='string'&&p.length>=10&&p.length<=128
 if(!d.users.length&&op!='setup')return send({setup:true})
@@ -42,7 +42,7 @@ if(p!==repeat)return bad('두 비밀번호가 달라요.')
 if(!valid())return bad('새 비밀번호는 10~128자로 입력해 주세요.')
 me.salt=crypto.randomUUID();me.h=await hash(p,me.salt);delete me.birthHash;delete me.birthday;delete me.invite;delete me.until
 }
-else if(op=='login'){me=byName(name);if(!me?.h||(me.id=='admin')!==(role=='admin')||typeof p!='string'||await hash(p,me.salt)!=me.h)return bad('아이디와 비밀번호를 확인해 주세요.')}
+else if(op=='login'){me=name==='admin'?find('admin'):byName(name);if(!me?.h||(me.id=='admin')!==(name==='admin')||(me.id=='admin')!==(role=='admin')||typeof p!='string'||await hash(p,me.salt)!=me.h)return bad('아이디와 비밀번호를 확인해 주세요.')}
 else if(!me)return send({login:true})
 let admin=me.id=='admin'
 if(['setup','login','activate'].includes(op)){key=crypto.randomUUID();for(let k in d.sid)if(d.sid[k].end<Date.now())delete d.sid[k];d.sid[key]={id:me.id,end:Date.now()+43200000}}
