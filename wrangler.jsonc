@@ -1,0 +1,12 @@
+{
+  "name": "talent-wallet-db",
+  "main": "worker/app.js",
+  "compatibility_date": "2026-01-01",
+  "workers_dev": true,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "talent-wallet-db1","database_id": "1e4982bb-c7b3-4043-b502-23b15f0dae32"
+    }
+  ]
+}
