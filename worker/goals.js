@@ -10,11 +10,12 @@ export const goals=`<style>
 .teamgoal progress::-moz-progress-bar{background:linear-gradient(90deg,#E0353B,#F4B41A);border-radius:6px}
 .teamgoal small{display:block;font-size:13px;color:#515C56;line-height:1.5;font-weight:600}
 </style><script>
-function goalCard(g){
+function goalCard(g,unit='달란트'){
  const box=document.getElementById('goalBox')
  if(!box||!g?.target){if(box){box.dataset.value='';box.replaceChildren()}return}
- if(box.dataset.value===JSON.stringify(g)&&box.childElementCount)return
- box.dataset.value=JSON.stringify(g)
+ const keyVal=JSON.stringify([g,unit])
+ if(box.dataset.value===keyVal&&box.childElementCount)return
+ box.dataset.value=keyVal
  const el=document.createElement('div');el.className='teamgoal'
  const pct=Math.floor(g.total*100/g.target)
  const head=document.createElement('div');head.className='teamgoal-head'
@@ -23,7 +24,7 @@ function goalCard(g){
  head.append(title,pctTag)
  const prog=document.createElement('progress');prog.max=g.target;prog.value=0;prog.setAttribute('aria-label','이번 달 공동 목표 달성률')
  const cap=document.createElement('small')
- cap.textContent=g.total.toLocaleString('ko-KR')+' / '+g.target.toLocaleString('ko-KR')+' 달란트 · '+(pct>=100?'목표 달성!':(g.target-g.total).toLocaleString('ko-KR')+'개 남았어요')+(g.label?' · '+g.label:'')
+ cap.textContent=g.total.toLocaleString('ko-KR')+' / '+g.target.toLocaleString('ko-KR')+' '+unit+' · '+(pct>=100?'목표 달성!':(g.target-g.total).toLocaleString('ko-KR')+'개 남았어요')+(g.label?' · '+g.label:'')
  el.append(head,prog,cap)
  box.replaceChildren(el)
  let t=performance.now()
@@ -32,7 +33,7 @@ function goalCard(g){
  const k='goal-celebration:'+g.date+':'+g.target
  if(pct>=100&&!sessionStorage.getItem(k)){
   sessionStorage.setItem(k,'1')
-  function party(){if(!el.isConnected)return;if(document.getElementById('awardFX'))return setTimeout(party,420);award('receive',g.total,'달란트','우리 부서 공동 목표 달성!',g.label||'함께 해냈어요!',el)}
+  function party(){if(!el.isConnected)return;if(document.getElementById('awardFX'))return setTimeout(party,420);award('receive',g.total,unit,'우리 부서 공동 목표 달성!',g.label||'함께 해냈어요!',el)}
   setTimeout(party,300)
  }
 }

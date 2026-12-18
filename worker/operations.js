@@ -1,4 +1,4 @@
-export const actions=['give','void','reset','role','goal','preset','item','remove','redeem','fulfill','refund','boardPublic']
+export const actions=['give','void','reset','role','goal','preset','item','remove','redeem','fulfill','refund','boardPublic','hallToggle']
 const defaults=[['주일예배 참석',5],['부모임 참석',5],['성경 읽기',3],['기도회 참석',5],['노방전도 참여',10],['새가족 초청',20],['특별 미션',10]].map(([label,n],i)=>({label,n,id:'p'+i}))
 export const month=t=>new Date(t+32400000).toISOString().slice(0,7)
 export const ref=(x,i,d)=>x.ref||'old-'+(d.logs.length-i)
@@ -18,13 +18,13 @@ export function stats(d,now=Date.now()){
  }
  const hall=[...months].sort(([a],[b])=>b.localeCompare(a)).map(([date,m])=>{
  const score=Math.max(...m.values())
- return {date,score,names:[...m].filter(x=>x[1]===score).map(x=>x[0])}
+ return {date,score,names:[...m].filter(x=>x[1]===score).map(x=>x[0]),current:date===current}
  })
  return {goal:{date:current,total,target:d.goal?.target||0,label:d.goal?.label||''},hall,totals}
 }
 export function extras(d,me){
- const admin=me.id==='admin',s=stats(d),earned=s.totals.get(me.id)||0
- return {goal:s.goal,hall:s.hall,earned,title:earned>=300?'달란트 마스터':earned>=100?'충성':earned>=30?'열정':'새싹',
+ const admin=me.id==='admin',s=stats(d),earned=s.totals.get(me.id)||0,showHall=Boolean(d.showHall)
+ return {goal:s.goal,showHall,hall:showHall?s.hall:[],earned,title:earned>=300?'달란트 마스터':earned>=100?'충성':earned>=30?'열정':'새싹',
  staff:me.staff||'',canGive:canGive(me),presets:d.presets??defaults,items:d.items||[],
  orders:(d.orders||[]).filter(x=>admin||x.user===me.id),audit:admin?(d.audit||[]).slice(0,30):[]}
 }
@@ -79,7 +79,8 @@ export async function operate(d,me,input,hash){
  const arr=op==='item'?(d.items??=[]):(d.presets??=[...defaults])
  const i=arr.findIndex(x=>x.label===msg.trim())
  if(i<0&&arr.length>=40)return reject('최대 40개까지 등록할 수 있어요.')
- arr[i<0?arr.length:i]={id:crypto.randomUUID(),n,label:msg.trim()};note=(op==='item'?'상품 ':'지급 사유 ')+msg+' · '+n
+ const cleanMsg=msg.trim()
+ arr[i<0?arr.length:i]={id:crypto.randomUUID(),n,label:cleanMsg};note=(op==='item'?'상품 ':'지급 사유 ')+cleanMsg+' · '+n
  }else if(op==='remove'){
  const arr=input.kind==='item'?(d.items??=[]):(d.presets??=[...defaults])
  const i=arr.findIndex(x=>x.id===id);if(i<0)return reject('이미 변경됐어요.')
@@ -94,11 +95,14 @@ export async function operate(d,me,input,hash){
  }else if(op==='fulfill'||op==='refund'){
  const x=d.orders?.find(x=>x.id===id)
  if(!x||x.state!=='신청')return reject('이미 처리된 신청이에요.')
- if(op==='refund')d.users.find(u=>u.id===x.user).bal+=x.n
+ if(op==='refund'){const u=d.users.find(u=>u.id===x.user);if(u)u.bal+=x.n}
  x.state=op==='refund'?'환불':'전달 완료';x.done=now;note=x.name+' · '+x.label+' '+x.state
  }else if(op==='boardPublic'){
  d.publicNames=Boolean(input.publicNames)
  note='현황판 익명 모드 '+(d.publicNames?'끄기 (실명 공개)':'켜기 (비로그인 익명)')
+ }else if(op==='hallToggle'){
+ d.showHall=Boolean(input.showHall)
+ note='명예의 전당(월별 집계) '+(d.showHall?'켜기':'끄기')
  }else return reject('지원하지 않는 작업이에요.')
  ;(d.audit??=[]).unshift({note,actor,t:now,token})
  return {resetDone}

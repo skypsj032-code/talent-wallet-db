@@ -8,6 +8,7 @@ const json=x=>Response.json(x,{headers:{'Cache-Control':'no-store'}})
 const roles={send:'지급하기',receive:'test 받기',test2:'test2 받기',test3:'test3 받기',board:'현황판'}
 const initial={test:1,test2:5,test3:3}
 const style=`<!doctype html><html lang="ko"><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1"><title>달란트 테스트 · 성탄절 에디션</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%230F5E43' stroke='%2317201C' stroke-width='2.5'/%3E%3Ccircle cx='32' cy='32' r='21' fill='%23FFD15C' stroke='%2317201C' stroke-width='2'/%3E%3Cpath d='M32 13l3.6 13.4L49 32l-13.4 3.6L32 51l-3.6-15.4L15 32l13.4-5.6z' fill='%23FFFDF6' stroke='%2317201C' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>*{box-sizing:border-box}:root{--paper:#FFFDF8;--ink:#141C19;--green:#0E6B4B;--red:#E0353B;--cobalt:#2254C5;--rule:#E4DFD4;--muted:#515C56;--tint:#F6F3EC;--gold:#E6A419}

@@ -16,7 +16,7 @@ export function summary(d,period,now,privateView,named=false){
   if(series.has(k))series.set(k,series.get(k)+x.n)
   amounts.set(x.id,(amounts.get(x.id)||0)+x.n)
  }
- const result={credited:d.logs.reduce((v,x)=>v+x.n,0),total,count,daily,members:members.length,received:amounts.size,trend:[...series],now}
+ const result={credited:d.logs.reduce((v,x)=>v+x.n,0),...(d.team?{team:d.team}:{}),unit:d.unit||'달란트',total,count,daily,members:members.length,received:amounts.size,trend:[...series],now}
  const sorted=members.filter(u=>u.bal>0).sort((a,b)=>b.bal-a.bal)
  let rank=0
  result.ranking=sorted.map((u,i)=>{
@@ -24,7 +24,7 @@ export function summary(d,period,now,privateView,named=false){
   return {rank,balance:u.bal,...(named?{name:u.name}:{})}
  })
  result.named=named
- if(privateView)result.people=members.filter(u=>u.bal>0).map(u=>({name:u.name,amount:amounts.get(u.id)||0,balance:u.bal})).sort((a,b)=>b.amount-a.amount)
+ if(privateView)result.people=members.filter(u=>u.bal>0||(amounts.get(u.id)||0)>0).map(u=>({name:u.name,amount:amounts.get(u.id)||0,balance:u.bal})).sort((a,b)=>b.amount-a.amount)
  return result
 }
 export async function board(request,env){
@@ -36,7 +36,8 @@ export async function board(request,env){
  if(privateView&&request.headers.get('origin')!==url.origin)return reply({},403)
  if(!privateView&&request.method!=='GET')return reply({},405)
  try{
-  const row=await env.DB.prepare('SELECT v FROM wallet WHERE k=1').first()
+  let row
+  try{row=await env.DB.prepare('SELECT v FROM wallet WHERE k=1').first()}catch(e){if(!String(e).includes('no such table'))throw e}
   if(!row)return reply({waiting:true})
   const d=JSON.parse(row.v),now=Date.now()
   if(privateView){
@@ -61,6 +62,7 @@ export async function board(request,env){
  }catch{return reply({},503)}
 }
 const page=`<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>전도4부 달란트 현황판 · 성탄절 에디션</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%230F5E43' stroke='%2317201C' stroke-width='2.5'/%3E%3Ccircle cx='32' cy='32' r='21' fill='%23FFD15C' stroke='%2317201C' stroke-width='2'/%3E%3Cpath d='M32 13l3.6 13.4L49 32l-13.4 3.6L32 51l-3.6-15.4L15 32l13.4-5.6z' fill='%23FFFDF6' stroke='%2317201C' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
@@ -186,9 +188,9 @@ table{border-collapse:collapse;width:100%}td,th{text-align:right;border-bottom:1
 }
 </style></head><body><main>
 <header class="board-banner">
-<div class="banner-left"><img class="banner-art" src="/assets/xmas-trophy.webp" width="58" height="58" alt=""><div><div class="banner-eyebrow">2026 CHRISTMAS LIVE BOARD</div><b>전도4부 달란트 현황판</b></div></div>
+<div class="banner-left"><img class="banner-art" src="/assets/xmas-trophy.webp" width="58" height="58" alt=""><div><div class="banner-eyebrow">2026 CHRISTMAS LIVE BOARD</div><b id="boardTitle">전도4부 달란트 현황판</b></div></div>
 <div class="banner-actions">
-<button type="button" id="anonBtn" class="banner-btn" hidden>익명 끄기</button>
+<button type="button" id="anonBtn" class="banner-btn" hidden>익명 모드</button>
 <button type="button" id="snowBtn" class="banner-btn only-icon" aria-label="눈 효과 전환" title="눈 효과"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M9.5 5.2L12 7.5l2.5-2.3M9.5 18.8L12 16.5l2.5 2.3M5 10.5l2.2-.8-.6-2.3M19 13.5l-2.2.8.6 2.3M19 10.5l-2.2-.8.6-2.3M5 13.5l2.2.8-.6 2.3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <button type="button" id="soundBtn" class="banner-btn only-icon" aria-label="알림음 전환" title="알림음"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6.5 10a5.5 5.5 0 0 1 11 0c0 4.5 2 6 2 6H4.5s2-1.5 2-6Z" fill="#FFD447" fill-opacity="0.5" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 19a2 2 0 0 0 4 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
 <button type="button" id="full" class="banner-btn">전체 화면</button>
@@ -231,12 +233,15 @@ function syncAnonBtn(d){
  if(d.admin){
   b.textContent=d.publicNames?'익명 켜기':'익명 끄기'
   b.classList.toggle('is-public',Boolean(d.publicNames))
+  b.title=''
  }else if(d.named){
   b.textContent=localMask?'실명 보기':'익명 보기'
   b.classList.toggle('is-public',!localMask)
+  b.title=''
  }else{
-  b.textContent='실명 보기'
+  b.textContent='익명 모드'
   b.classList.remove('is-public')
+  b.title='로그인하면 실명을 볼 수 있어요'
  }
 }
 $('snowBtn').onclick=()=>{window.xmasSnow?.toggle?.();syncFxButtons()}
@@ -257,18 +262,19 @@ $('anonBtn').onclick=async()=>{
   drawRanks(prevBoard,null,0)
   syncAnonBtn(prevBoard)
  }else{
-  $('status').className='';put('status','로그인하면 실명을 볼 수 있어요. (관리자는 익명 끄기 가능)')
+  const noteMsg='익명 모드예요 · 지갑에서 로그인하면 실명을 볼 수 있고, 관리자는 익명을 끌 수 있어요.'
+  put('rankNote',noteMsg);$('status').className='';put('status',noteMsg)
  }
 }
 function drawRanks(d,old,delta){
  const before=Array.from($('ranking').querySelectorAll('.place'),el=>el.getBoundingClientRect().top)
- const box=$('ranking'),pos=box.scrollTop,masked=d.admin?!d.publicNames:localMask
+ const box=$('ranking'),pos=box.scrollTop,masked=d.admin?!d.publicNames:localMask,unit=d.unit||'달란트'
  box.replaceChildren()
- if(!d.ranking.length){let msg=document.createElement('div');msg.className='empty';msg.textContent='첫 달란트가 지급되면 순위가 표시돼요.';box.append(msg)}
+ if(!d.ranking.length){let msg=document.createElement('div');msg.className='empty';msg.textContent='첫 '+unit+'가 지급되면 순위가 표시돼요.';box.append(msg)}
  for(const u of d.ranking){
   const line=document.createElement('div');line.className='place';line.dataset.r=u.rank;line.setAttribute('role','listitem')
   const badge=document.createElement('em'),name=document.createElement('b'),points=document.createElement('strong')
-  badge.textContent=u.rank+'위';name.textContent=(!masked&&u.name)?u.name:'익명 부서원';points.textContent=num(u.balance)+' 달란트'
+  badge.textContent=u.rank+'위';name.textContent=(!masked&&u.name)?u.name:'익명 부서원';points.textContent=num(u.balance)+' '+unit
   line.append(badge,name,points);box.append(line)
  }
  box.scrollTop=pos
@@ -277,39 +283,42 @@ function drawRanks(d,old,delta){
   moveRanks(lines,before,old.ranking,d.ranking,null,delta>0?1900:0)
   for(const [i,u] of d.ranking.entries()){
    const prior=old.ranking.find(x=>(x.name||x.track)===(u.name||u.track))
-   rollTalent(lines[i].querySelector('strong'),prior?.balance||0,u.balance,' 달란트',delta>0?1900:0)
+   rollTalent(lines[i].querySelector('strong'),prior?.balance||0,u.balance,' '+unit,delta>0?1900:0)
   }
  }
  put('rankNote',d.ranking.length?(masked?(d.admin?'익명 모드가 켜져 있어요. 상단 "익명 끄기"로 실명을 공개할 수 있어요.':'익명 모드가 켜져 있어요.'):d.named?'동점자는 공동 순위로 표시돼요.':'로그인하면 부서원 이름을 볼 수 있어요.'):'')
  const pad=$('rankPad')
  if(pad){pad.hidden=d.ranking.length>4||!d.ranking.length;put('rankMembersBadge',num(d.members)+'명 중 '+num(d.ranking.length)+'명')}
 }
-function render(d){goalCard(d.goal);syncAnonBtn(d);
+function render(d){
+ const unit=d.unit||'달란트'
+ if(d.team&&$('boardTitle'))put('boardTitle',d.team+' '+unit+' 현황판')
+ goalCard(d.goal,unit);syncAnonBtn(d);
  const old=prevBoard&&prevBoard.named===d.named&&prevBoard.publicNames===d.publicNames?prevBoard:null
  const delta=old?d.credited-old.credited:0
  const same=old&&prevPeriod===period
  const heights=Array.from($('chart').children,b=>b.style.height)
  prevBoard=d;prevPeriod=period
- if(!old||old.publicNames!==d.publicNames||!$('ranking').querySelector('.place')||JSON.stringify(old.ranking)!==JSON.stringify(d.ranking))drawRanks(d,old,delta)
- if(delta>0){award('board',delta,'달란트');window.xmasSound?.chime?.('receive')}
- put('label',period==='all'?'누적 지급 달란트':'최근 '+period+'일 지급 달란트')
- put('total',num(d.total));put('count',num(d.count)+'건');put('today','오늘 +'+num(d.daily)+' 달란트')
- put('average','건당 평균 '+(d.count?num(Math.round(d.total/d.count*10)/10):'0')+' 달란트')
+ if(!old||old.publicNames!==d.publicNames||old.unit!==d.unit||!$('ranking').querySelector('.place')||JSON.stringify(old.ranking)!==JSON.stringify(d.ranking))drawRanks(d,old,delta)
+ if(delta>0){award('board',delta,unit);window.xmasSound?.chime?.('receive')}
+ put('label',period==='all'?'누적 지급 '+unit:'최근 '+period+'일 지급 '+unit)
+ put('total',num(d.total));put('count',num(d.count)+'건');put('today','오늘 +'+num(d.daily)+' '+unit)
+ put('average','건당 평균 '+(d.count?num(Math.round(d.total/d.count*10)/10):'0')+' '+unit)
  put('received',num(d.received)+'명');let ratio=d.members?Math.round(d.received*100/d.members):0
  $('meter').value=ratio;put('members','등록 '+num(d.members)+'명 중 '+ratio+'%')
  if(same&&(d.total!==old.total||d.daily!==old.daily||d.count!==old.count||d.received!==old.received)){
   rollTalent($('total'),old.total,d.total,'',delta>0?1900:0)
   for(const [key,suffix] of [['count','건'],['received','명']])if(d[key]!==old[key])rise($(key),old[key],d[key],'',suffix)
-  if(d.daily!==old.daily)rise($('today'),old.daily,d.daily,'오늘 +',' 달란트')
+  if(d.daily!==old.daily)rise($('today'),old.daily,d.daily,'오늘 +',' '+unit)
   if(!still())$('total').parentElement.animate([{transform:'scale(1)'},{transform:'scale(1.03)',filter:'brightness(1.12)'},{transform:'scale(1)',filter:'brightness(1)'}],1000)
  }
- const long=d.trend.length>7,max=Math.max(1,...d.trend.map(x=>x[1])),ceil=long?96:84
- put('trend','최근 '+d.trend.length+'일 지급량');put('inspect','단위 · 달란트')
+ const long=d.trend.length>7,rawMax=Math.max(0,...d.trend.map(x=>x[1])),max=Math.max(1,rawMax),ceil=long?96:84
+ put('trend','최근 '+d.trend.length+'일 지급량');put('inspect','단위 · '+unit)
  const yBox=$('chartY')
- if(yBox){yBox.replaceChildren();for(const val of [num(max),num(Math.round(max/2)),'0']){const s=document.createElement('span');s.textContent=val;yBox.append(s)}}
+ if(yBox){yBox.replaceChildren();for(const val of (rawMax===0?['—','','0']:rawMax===1?['1','','0']:[num(rawMax),num(Math.round(rawMax/2)),'0'])){const s=document.createElement('span');s.textContent=val;yBox.append(s)}}
  $('chart').replaceChildren()
  d.trend.forEach(([date,n],i)=>{
- const bar=document.createElement('button'),day=date.slice(5).replace('-','/'),desc=day+' · '+num(n)+' 달란트'
+ const bar=document.createElement('button'),day=date.slice(5).replace('-','/'),desc=day+' · '+num(n)+' '+unit
  bar.className='bar';bar.style.height=(n?Math.max(4,ceil*n/max):1.5)+'%';bar.title=desc;bar.setAttribute('aria-label',desc)
  if(!n)bar.style.background='#EAE4D7'
  if(!long||i%7===0&&i<27||i===29){const t=document.createElement('span');t.textContent=day;bar.append(t)}
@@ -320,7 +329,7 @@ function render(d){goalCard(d.goal);syncAnonBtn(d);
  put('hint',d.trend.some(x=>x[1])?'막대를 선택하면 해당 날짜의 지급량이 표시돼요.':'이 기간에는 지급 내역이 없어요.')
  if(detail&&d.people){
  $('rows').replaceChildren()
- if(!d.people.length){const c=$('rows').insertRow().insertCell();c.colSpan=3;c.textContent='아직 달란트를 받은 부서원이 없어요.'}
+ if(!d.people.length){const c=$('rows').insertRow().insertCell();c.colSpan=3;c.textContent='아직 '+unit+'를 받은 부서원이 없어요.'}
  for(let u of d.people){let r=$('rows').insertRow();for(let x of [u.name,num(u.amount),num(u.balance)])r.insertCell().textContent=x}
  $('private').hidden=false;put('detail','개인별 집계 닫기')
  }

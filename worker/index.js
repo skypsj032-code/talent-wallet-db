@@ -6,24 +6,25 @@ let url=new URL(r.url),send=x=>Response.json(x,{headers:{'Cache-Control':'no-sto
 if(url.pathname!='/api')return new Response("Talent API",{headers:{'Content-Type':'text/html;charset=utf-8'}})
 if(r.method!='POST'||r.headers.get('origin')!==url.origin||r.headers.get('content-type')!='application/json')return new Response('',{status:403})
 const input=await r.json();let outcome={};let {claimAwards,op,id,p,name,msg,n,unit,key,code,role,confirm,repeat,pin,members}=input
+if(typeof name==='string')name=name.trim();if(typeof confirm==='string')confirm=confirm.trim();if(typeof unit==='string')unit=unit.trim()
 let q=s=>DB.prepare(s)
 if(typeof op!=='string'||![...actions,'export','view','setup','login','verify','activate','logout','give','add','import','settings'].includes(op))return send({error:'잘못된 요청입니다.'})
 const bucket=Math.floor(Date.now()/60000),bucket10=Math.floor(Date.now()/600000)
 const ensureLimits=()=>q('create table if not exists limits(ip text primary key, minute integer, hits integer)').run()
-const failKey=t=>'fail:'+String(t||'').trim()
-const isLocked=async t=>{
- const k=failKey(t);if(k==='fail:')return false
+const failKey=(t,isAdmin=false)=>isAdmin?'fail:admin':(String(t||'').trim()?'fail:m:'+String(t||'').trim():'')
+const isLocked=async(t,isAdmin=false)=>{
+ const k=failKey(t,isAdmin);if(!k)return false
  await ensureLimits()
  const r0=await q('select minute,hits from limits where ip=?').bind(k).first()
  return r0?.minute===bucket10&&r0?.hits>=5
 }
-const recordFail=async t=>{
- const k=failKey(t);if(k==='fail:')return
+const recordFail=async(t,isAdmin=false)=>{
+ const k=failKey(t,isAdmin);if(!k)return
  await ensureLimits()
  await q('insert into limits values(?,?,1) on conflict(ip) do update set hits=case when minute=excluded.minute then hits+1 else 1 end,minute=excluded.minute').bind(k,bucket10).run()
 }
-const clearFail=async t=>{
- const k=failKey(t);if(k==='fail:')return
+const clearFail=async(t,isAdmin=false)=>{
+ const k=failKey(t,isAdmin);if(!k)return
  await ensureLimits()
  await q('delete from limits where ip=?').bind(k).run()
 }
@@ -51,8 +52,9 @@ const byName=x=>d.users.find(u=>u.id!=='admin'&&u.name===x)
 const matchesBirth=async(u,pinVal)=>Boolean(u?.birthHash&&typeof pinVal==='string'&&(u.resetUntil?u.resetUntil>Date.now()&&/^\d{8}$/.test(pinVal):/^\d{4}$/.test(pinVal))&&await hash(pinVal,u.birthSalt||u.salt)===u.birthHash)
 let valid=()=>typeof p=='string'&&p.length>=10&&p.length<=128
 if(!d.users.length&&op!='setup')return send({setup:true})
-const lockTarget=op==='login'&&(name==='admin'||role==='admin')?'admin':name
-if(['login','verify','activate'].includes(op)&&await isLocked(lockTarget))return bad('비밀번호를 5회 틀렸어요. 10분 후 다시 시도하거나 관리자에게 초기화를 요청하세요.')
+const isAdminLogin=op==='login'&&name==='admin'&&role==='admin'
+const lockTarget=isAdminLogin?'admin':name
+if(['login','verify','activate'].includes(op)&&await isLocked(lockTarget,isAdminLogin))return bad('비밀번호를 5회 틀렸어요. 10분 후 다시 시도하거나 관리자에게 초기화를 요청하세요.')
 if(op=='setup'&&!row){id='admin';if(!real(name)||confirm!==name)return bad('실명과 실명 확인 칸을 확인해 주세요.')
 if(repeat!==p)return bad('두 비밀번호가 달라요.')
 if(!valid())return bad('새 비밀번호는 10~128자로 입력해 주세요.')
@@ -73,8 +75,8 @@ await clearFail(name)
 else if(op=='login'){
 if(name==='admin'||role==='admin'){
  me=find('admin')
- if(name!=='admin'||role!=='admin'||!me?.h||typeof p!='string'||await hash(p,me.salt)!=me.h){await recordFail('admin');return bad('관리자 아이디와 비밀번호를 확인해 주세요.')}
- await clearFail('admin')
+ if(name!=='admin'||role!=='admin'||!me?.h||typeof p!='string'||await hash(p,me.salt)!=me.h){await recordFail(isAdminLogin?'admin':name,isAdminLogin);return bad('관리자 아이디와 비밀번호를 확인해 주세요.')}
+ await clearFail('admin',true)
 }else{
  me=byName(name)
  if(me&&!me.h&&me.birthHash){

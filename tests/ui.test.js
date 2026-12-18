@@ -59,6 +59,17 @@ test('serves main mobile-first Christmas shell with security headers, valid inli
   assert.doesNotMatch(clientScript, /\bf\.id\b/, 'Must never use unguarded f.id due to <select name="id"> shadowing');
   assert.match(clientScript, /\/\^\[0-9\]\{4\}\$\//);
   assert.doesNotMatch(clientScript, /\/\^d\{4\}\$\//);
+
+  const favRes = await app.fetch(new Request('https://wallet.example/favicon.ico'), {});
+  assert.equal(favRes.status, 200);
+  assert.match(favRes.headers.get('content-type'), /^image\/svg\+xml/);
+
+  const robotsRes = await app.fetch(new Request('https://wallet.example/robots.txt'), {});
+  assert.equal(robotsRes.status, 200);
+  assert.match(robotsRes.headers.get('content-type'), /^text\/plain/);
+
+  const notFoundRes = await app.fetch(new Request('https://wallet.example/unknown-page'), {});
+  assert.equal(notFoundRes.status, 404);
 });
 
 test('serves widescreen desktop Christmas status board (/board) and demo hook compatibility (/test)', async () => {
@@ -273,10 +284,46 @@ test('supports full talent-wallet-db API lifecycle: setup, preset, item, goal, b
   const publicOff = await api('boardPublic', { key: admin.key, publicNames: false });
   assert.equal(publicOff.publicNames, false);
 
+  // Zero-balance payout recipient remains visible in admin private /board/data people table
+  const smallItemRes = await api('item', { key: admin.key, msg: '막대사탕', n: 5 });
+  const candyId = smallItemRes.items.find((x) => x.label === '막대사탕').id;
+  const fullSpend = await api('redeem', { key: reActivate.key, id: candyId, n: 5 });
+  assert.equal(fullSpend.bal, 0);
+  const zeroBalPrivate = await (
+    await app.fetch(
+      new Request(origin + '/board/data?period=7', {
+        method: 'POST',
+        headers: { origin, Authorization: 'Bearer ' + admin.key }
+      }),
+      env
+    )
+  ).json();
+  assert.equal(zeroBalPrivate.admin, true);
+  assert.ok(zeroBalPrivate.people.some((u) => u.name === '이서연' && u.amount === 25 && u.balance === 0));
+
+  // Monthly hall (명예의 전당) defaults to off and is admin-toggleable
+  assert.equal(fullSpend.showHall, false);
+  assert.deepEqual(fullSpend.hall, []);
+  assert.ok((await api('hallToggle', { key: s2.key, showHall: true })).error);
+  const hallOn = await api('hallToggle', { key: admin.key, showHall: true });
+  assert.equal(hallOn.showHall, true);
+  assert.ok(hallOn.hall.length >= 1 && hallOn.hall[0].current === true);
+  const hallOff = await api('hallToggle', { key: admin.key, showHall: false });
+  assert.equal(hallOff.showHall, false);
+  assert.deepEqual(hallOff.hall, []);
+
+  // Lockout isolation: 5 failed verify / member login attempts on 'admin' must not lock out real admin login
+  for (let i = 0; i < 5; i++) {
+    assert.ok((await api('verify', { name: 'admin', pin: '0000' })).error);
+    assert.ok((await api('login', { name: ' admin ', p: 'wrong-pass', role: 'member' })).error);
+  }
+  const realAdminLogin = await api('login', { name: 'admin', p: pass, role: 'admin' });
+  assert.ok(realAdminLogin.key);
+
   // Export check
   const exported = await api('export', { key: admin.key });
   assert.ok(exported.logs.length >= 2);
-  assert.equal(exported.orders.length, 1);
+  assert.equal(exported.orders.length, 2);
 });
 
 test('supports legacy accounts missing birthHash during login and optional-pin reset', async () => {

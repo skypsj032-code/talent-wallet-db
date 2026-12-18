@@ -8,8 +8,9 @@ import { STYLES } from './styles.js';
 import { CLIENT_SCRIPT } from './client.js';
 import api from './index.js';
 
-const FAVICON_DATA_URI =
-  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%230F5E43' stroke='%2317201C' stroke-width='2.5'/%3E%3Ccircle cx='32' cy='32' r='21' fill='%23FFD15C' stroke='%2317201C' stroke-width='2'/%3E%3Cpath d='M32 13l3.6 13.4L49 32l-13.4 3.6L32 51l-3.6-15.4L15 32l13.4-5.6z' fill='%23FFFDF6' stroke='%2317201C' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E";
+const FAVICON_SVG =
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="#0F5E43" stroke="#17201C" stroke-width="2.5"/><circle cx="32" cy="32" r="21" fill="#FFD15C" stroke="#17201C" stroke-width="2"/><path d="M32 13l3.6 13.4L49 32l-13.4 3.6L32 51l-3.6-15.4L15 32l13.4-5.6z" fill="#FFFDF6" stroke="#17201C" stroke-width="2" stroke-linejoin="round"/></svg>`;
+const FAVICON_DATA_URI = 'data:image/svg+xml,' + encodeURIComponent(FAVICON_SVG);
 
 const html = `<!doctype html>
 <html lang="ko">
@@ -50,6 +51,16 @@ export default {
   fetch(request, env) {
     const { pathname } = new URL(request.url);
     if (pathname === '/wallet-3d-v1.webp') return walletArt();
+    if (pathname === '/favicon.ico') {
+      return new Response(FAVICON_SVG, {
+        headers: { 'Content-Type': 'image/svg+xml;charset=utf-8', 'Cache-Control': 'public, max-age=86400' }
+      });
+    }
+    if (pathname === '/robots.txt') {
+      return new Response('User-agent: *\nDisallow: /\n', {
+        headers: { 'Content-Type': 'text/plain;charset=utf-8', 'Cache-Control': 'public, max-age=86400' }
+      });
+    }
     if (request.method === 'GET' && pathname.startsWith('/assets/')) return serveAsset(pathname);
     if (/^\/test(?:\/|$)/.test(pathname)) return demo(request, env);
     if (['/board', '/board/', '/board/data'].includes(pathname)) return board(request, env);
@@ -62,6 +73,9 @@ export default {
             { status: 500 }
           )
         );
+    }
+    if (pathname !== '/' && pathname !== '/index.html') {
+      return new Response('Not Found', { status: 404 });
     }
     return new Response(html, {
       headers: {

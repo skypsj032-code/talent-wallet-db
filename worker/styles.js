@@ -1339,18 +1339,6 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
 .modal-row span { color: var(--ink-3); flex-shrink: 0; }
 .modal-row strong { text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 
-.reset-pin-box {
-  background: var(--green-deep);
-  color: var(--gold-bright);
-  border-radius: var(--r-md);
-  padding: 16px;
-  text-align: center;
-  margin-bottom: 14px;
-}
-
-.reset-pin-box small { display: block; color: rgba(255, 255, 255, 0.8); font-size: 12px; margin-bottom: 4px; }
-.reset-pin-code { font-size: 30px; font-weight: 860; letter-spacing: 0.14em; font-variant-numeric: tabular-nums; }
-
 .modal-actions { display: grid; grid-template-columns: 1fr 1.35fr; gap: 10px; }
 
 /* Floating Toast */
