@@ -44,7 +44,7 @@ async function data(request,env,url){
  const id=role==='send'?target:role==='receive'?'test':role
  const logs=d.logs.filter(x=>x.id===id)
  const batch=role!=='send'&&claimAwards===true?await collect(env.DB,'demo:'+id,logs,d.reset):null
- return json({batch,bal:users.find(u=>u.id===id)?.bal??0,reset:d.reset,count:logs.length,latest:logs[0]?.n||0})
+ return json({users,batch,bal:users.find(u=>u.id===id)?.bal??0,reset:d.reset,count:logs.length,latest:logs[0]?.n||0})
 }
 export async function demo(request,env){
  const url=new URL(request.url),role=url.pathname.split('/')[2]
@@ -56,12 +56,12 @@ export async function demo(request,env){
  if(form.get('user')!==username||form.get('pass')!=='test')return Response.redirect(url.origin+path,303)
  if(role==='board'){
  const template=await(await board(new Request(url.origin+'/board'),{})).text()
- return html(template.replace('✦　달란트 지갑','✦ 테스트 현황판').replace('href="/"','href="/test"').replace('지갑으로 ↗','역할 선택').replace(/const res=await fetch[^\n]+/,"const res=await fetch('/test/api?period='+period,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({op:'view',role:'board'})})").replace('30초마다','2초마다').replace('},30000)','},2000)').replace('update();setInterval','setTimeout(()=>location.replace("/test/board"),1800000);update();setInterval'))
+ return html(template.replace('✦　달란트 지갑','✦ 테스트 현황판').replace('href="/"','href="/test"').replace('지갑으로 ↗','역할 선택').replace(/const res=await fetch[^\n]+/,"const res=await fetch('/test/api?period='+period,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({op:'view',role:'board'})})").replace('5초마다','2초마다').replace('},5000)','},2000)').replace('update();setInterval','setTimeout(()=>location.replace("/test/board"),1800000);update();setInterval'))
  }
  const send=role==='send'
  return html(start(send?'테스트 지급':username+'님의 지갑')+(send?'<label>받는 사람<select id="target"><option>test</option><option>test2</option><option>test3</option></select></label>':'')+'<small>현재 잔액</small><br><strong id="amount">—</strong><p id="note" role="status">연결 중…</p>'+
  (send?'<form id="give"><label>지급 수량<input type=number required min=1 max=999 value=10 id="qty"></label><div class="row"><button type=button>5</button><button type=button>10</button><button type=button>20</button></div><button id="send" disabled>달란트 보내기</button></form><button id="reset" style="background:white;color:#314766">테스트 초기화</button>':'<p>이 화면을 열어 두면 2초마다 확인해요.</p><button id="sound">알림음 켜기</button>')+
- '<small>시작 잔액은 test 1, test2 5, test3 3달란트예요. 30분 뒤 테스트 화면이 종료돼요.</small>'+end+effects+`<script>
+ '<small>시작 잔액은 test 1, test2 5, test3 3달란트예요. 30분 뒤 테스트 화면이 종료돼요.</small><h2>테스트 순위</h2><div id="liveRanks"></div>'+end+effects+`<script>
  const initialBalance=${initial[username]},role='${role}',get=id=>document.getElementById(id)
  let returning=false,prev=null,busy=false,ctx
  function enable(){if(window.AudioContext){ctx??=new AudioContext();ctx.resume()}}
@@ -79,6 +79,10 @@ export async function demo(request,env){
  const welcome=!prev||returning||d.batch?.count>1
  returning=false
  rise(get('amount'),diff?d.bal-diff:prev?.bal??d.bal,d.bal,'',' 달란트')
+ if(!prev||JSON.stringify(prev.users)!==JSON.stringify(d.users)){
+  const before=[...document.querySelectorAll('#liveRanks article')].map(el=>el.getBoundingClientRect().top)
+  walletRanks(d.users,'달란트',prev?.reset===d.reset?prev?.users:null,before,role==='receive'?'test':role,diff?4200:op==='give'?2350:0)
+ }
  prev=d
  get('note').textContent='연결됨 · 지급 '+d.count+'회'+(d.count?' · 최근 +'+d.latest:'')
  if(op==='give'){award('send',n,'달란트','지급 완료',get('target').value+'님에게 보냈어요');chime()}
