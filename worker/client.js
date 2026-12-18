@@ -35,6 +35,7 @@ export const CLIENT_SCRIPT = `
     shield: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.5l7 2.8v5.5c0 4.8-3 7.8-7 9.2-4-1.4-7-4.4-7-9.2V6.3l7-2.8Z" fill="#2254C5" fill-opacity="0.14" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.5 12l1.8 1.8 3.6-3.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     board: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M7.5 13v-2M12 13V8.5M16.5 13v-3.5M8 20h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
     download: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 16v2.5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V16" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/><path d="M12 4v11M8 11.5l4 4 4-4" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    trash: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.5 7h15M9.5 4h5M7.5 7l.8 11.5A1.8 1.8 0 0 0 10.1 20h3.8a1.8 1.8 0 0 0 1.8-1.5L16.5 7" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.5 11v5M13.5 11v5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>',
     chev: '<svg class="drawer-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
   };
 
@@ -677,7 +678,28 @@ export const CLIENT_SCRIPT = `
       '<button class="btn btn-berry">생일 4자리 로그인으로 초기화</button>' +
       '</form>' +
       '<p class="panel-sub" style="margin-top:10px;margin-bottom:0">초기화하면 모든 기기에서 로그아웃되고 지급 권한이 해제되며, 본인 생일 4자리로 다시 로그인할 수 있어요.</p>' +
-      '</section>'
+      '</section>' +
+      drawer(
+        'memberDanger',
+        ICONS.trash,
+        '부서원 삭제 · 개인 기록 삭제',
+        '주의',
+        '<form id="clearUserLogs">' +
+          '<div class="field"><label class="field-label" for="clear-user-id"><span>개인 기록 삭제 대상</span></label><select id="clear-user-id" class="select" name="id" required><option value="">선택</option>' +
+          opts +
+          '</select></div>' +
+          '<p class="panel-sub" style="margin:-4px 0 12px">선택한 부서원의 지급·교환 기록을 삭제하고 잔액을 0으로 초기화해요. 계정과 비밀번호는 유지돼요.</p>' +
+          '<button class="btn btn-secondary">선택한 부서원 기록 삭제</button>' +
+          '</form>' +
+          '<hr class="form-divider">' +
+          '<form id="deleteUser">' +
+          '<div class="field"><label class="field-label" for="delete-user-id"><span>부서원 영구 삭제 대상</span></label><select id="delete-user-id" class="select" name="id" required><option value="">선택</option>' +
+          opts +
+          '</select></div>' +
+          '<p class="panel-sub" style="margin:-4px 0 12px">선택한 부서원 계정과 잔액, 모든 지급·교환 기록을 영구 삭제해요.</p>' +
+          '<button class="btn btn-berry">부서원 영구 삭제</button>' +
+          '</form>'
+      )
     );
   }
 
@@ -748,6 +770,16 @@ export const CLIENT_SCRIPT = `
                 .join('')
             : '<div class="empty-state">아직 관리 이력이 없어요.</div>') +
           '</div>'
+      ) +
+      drawer(
+        'clearLogs',
+        ICONS.trash,
+        '전체 로그 기록 삭제',
+        d.logs.length + '건',
+        '<p class="panel-sub" style="margin-top:0">모든 지급 내역, 교환 내역, 관리 이력을 삭제하고 전체 부서원 잔액을 0으로 초기화해요. 부서원 계정·비밀번호·상품·설정은 유지돼요. (삭제 전 엑셀 백업 권장)</p>' +
+          '<button type="button" class="btn btn-berry" data-op="clearAllLogs">' +
+          ICONS.trash +
+          '<span>모든 로그 기록 삭제</span></button>'
       )
     );
   }
@@ -985,6 +1017,12 @@ export const CLIENT_SCRIPT = `
 
       const resetDone = d.resetDone;
       delete d.resetDone;
+      const deletedUser = d.deletedUser;
+      delete d.deletedUser;
+      const clearedUserLogs = d.clearedUserLogs;
+      delete d.clearedUserLogs;
+      const clearedAllLogs = d.clearedAllLogs;
+      delete d.clearedAllLogs;
       const sent = d.sent;
       delete d.sent;
 
@@ -1022,7 +1060,7 @@ export const CLIENT_SCRIPT = `
       const welcome = !previous || returning || batch?.count > 1;
       returning = false;
 
-      if (!gain && !resetDone && last && op === 'view' && JSON.stringify(last) === JSON.stringify(d)) {
+      if (!gain && !resetDone && !deletedUser && !clearedUserLogs && !clearedAllLogs && last && op === 'view' && JSON.stringify(last) === JSON.stringify(d)) {
         return;
       }
 
@@ -1072,6 +1110,20 @@ export const CLIENT_SCRIPT = `
 
       if (resetDone) {
         note(resetDone + '님 비밀번호를 초기화했어요. 본인 생일 4자리로 다시 로그인할 수 있어요.', 'ok');
+      } else if (deletedUser) {
+        note(deletedUser.name + ' 부서원을 삭제했어요.', 'ok');
+      } else if (clearedUserLogs) {
+        note(
+          clearedUserLogs.name +
+            '님의 기록(지급 ' +
+            clearedUserLogs.removedLogs +
+            '건 · 교환 ' +
+            clearedUserLogs.removedOrders +
+            '건)을 삭제했어요.',
+          'ok'
+        );
+      } else if (clearedAllLogs) {
+        note('모든 로그 기록을 삭제하고 잔액을 0으로 초기화했어요.', 'ok');
       } else if (op === 'give' && sent) {
         if (typeof award === 'function') {
           award('send', data.n * sent, d.unit, '지급 완료', sent + '명에게 각 ' + data.n + '개씩 선물했어요');
@@ -1528,6 +1580,30 @@ export const CLIENT_SCRIPT = `
       return;
     }
 
+    if (op === 'clearAllLogs' && last) {
+      const typed = await confirmModal({
+        title: '모든 로그 기록 삭제',
+        subtitle: '전체 지급·교환·관리 이력을 삭제하고 모든 부서원의 잔액을 0으로 초기화해요.',
+        illus: '/assets/xmas-coin.webp',
+        rows: [
+          { label: '지급 내역', value: last.logs.length.toLocaleString('ko-KR') + '건 삭제' },
+          { label: '교환 내역', value: (last.orders || []).length.toLocaleString('ko-KR') + '건 삭제' },
+          { label: '관리 이력', value: (last.audit || []).length.toLocaleString('ko-KR') + '건 삭제' },
+          { label: '유지 항목', value: '부서원 계정 · 비밀번호 · 상품 · 설정' }
+        ],
+        promptLabel: '확인을 위해 "전체삭제"를 입력하세요',
+        promptPlaceholder: '전체삭제',
+        confirmLabel: '모든 로그 삭제',
+        confirmClass: 'btn-berry'
+      });
+      if (!typed) return;
+      if (typed.trim() !== '전체삭제') {
+        return note('확인 문구가 일치하지 않아 취소했어요.', 'error');
+      }
+      await call('clearAllLogs');
+      return;
+    }
+
     const ok = await confirmModal({
       title: b.textContent + ' 확인',
       subtitle: b.textContent + ' 처리할까요?',
@@ -1585,6 +1661,52 @@ export const CLIENT_SCRIPT = `
         confirmClass: op === 'reset' ? 'btn-berry' : 'btn-pine'
       });
       if (!ok) return;
+    }
+
+    if (op === 'clearUserLogs' && last) {
+      const targetName = f.elements.id.selectedOptions?.[0]?.textContent || '';
+      const target = last.users.find((u) => u.id === v.id);
+      const logCnt = last.logs.filter((l) => l.id === v.id).length;
+      const orderCnt = (last.orders || []).filter((o) => o.user === v.id).length;
+      const ok = await confirmModal({
+        title: '사용자 기록 삭제',
+        subtitle: targetName + '님의 지급·교환 기록을 삭제하고 잔액을 0으로 초기화할까요? 계정과 비밀번호는 유지돼요.',
+        illus: '/assets/xmas-coin.webp',
+        rows: [
+          { label: '대상', value: targetName },
+          { label: '현재 잔액', value: (target?.bal ?? 0).toLocaleString('ko-KR') + ' ' + last.unit + ' → 0' },
+          { label: '지급 기록', value: logCnt.toLocaleString('ko-KR') + '건 삭제' },
+          { label: '교환 기록', value: orderCnt.toLocaleString('ko-KR') + '건 삭제' }
+        ],
+        confirmLabel: '기록 삭제',
+        confirmClass: 'btn-berry'
+      });
+      if (!ok) return;
+    }
+
+    if (op === 'deleteUser' && last) {
+      const targetName = f.elements.id.selectedOptions?.[0]?.textContent || '';
+      const target = last.users.find((u) => u.id === v.id);
+      const logCnt = last.logs.filter((l) => l.id === v.id).length;
+      const orderCnt = (last.orders || []).filter((o) => o.user === v.id).length;
+      const typed = await confirmModal({
+        title: '부서원 영구 삭제',
+        subtitle: targetName + '님의 계정·잔액·모든 기록이 영구 삭제됩니다. 복구할 수 없어요.',
+        illus: '/assets/xmas-coin.webp',
+        rows: [
+          { label: '삭제 대상', value: targetName },
+          { label: '현재 잔액', value: (target?.bal ?? 0).toLocaleString('ko-KR') + ' ' + last.unit },
+          { label: '연결 기록', value: '지급 ' + logCnt.toLocaleString('ko-KR') + '건 · 교환 ' + orderCnt.toLocaleString('ko-KR') + '건' }
+        ],
+        promptLabel: '삭제 확인을 위해 실명(' + targetName + ')을 입력하세요',
+        promptPlaceholder: targetName,
+        confirmLabel: '영구 삭제',
+        confirmClass: 'btn-berry'
+      });
+      if (!typed) return;
+      if (typed.trim() !== targetName) {
+        return note('부서원 실명이 일치하지 않아 삭제를 취소했어요.', 'error');
+      }
     }
 
     await call(op, v);

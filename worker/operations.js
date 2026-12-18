@@ -1,4 +1,4 @@
-export const actions=['give','void','reset','role','goal','preset','item','remove','redeem','fulfill','refund','boardPublic','hallToggle']
+export const actions=['give','void','reset','role','goal','preset','item','remove','redeem','fulfill','refund','boardPublic','hallToggle','deleteUser','clearUserLogs','clearAllLogs']
 const defaults=[['주일예배 참석',5],['부모임 참석',5],['성경 읽기',3],['기도회 참석',5],['노방전도 참여',10],['새가족 초청',20],['특별 미션',10]].map(([label,n],i)=>({label,n,id:'p'+i}))
 export const month=t=>new Date(t+32400000).toISOString().slice(0,7)
 export const ref=(x,i,d)=>x.ref||'old-'+(d.logs.length-i)
@@ -38,7 +38,7 @@ export async function operate(d,me,input,hash){
  if(!admin&&op!=='redeem'&&!(op==='give'&&canGive(me)))return reject('이 작업을 할 권한이 없어요.')
  if(!str(token,64)||!/^[a-f0-9-]{36}$/.test(token))return reject('화면을 새로고침하고 다시 시도하세요.')
  if(d.logs.some(x=>x.token===token)||d.orders?.some(x=>x.token===token)||d.audit?.some(x=>x.token===token))return reject('이미 처리된 요청이에요. 내역을 확인하세요.')
- let note='',resetDone
+ let note='',resetDone,deletedUser,clearedUserLogs
  if(op==='give'){
  const list=ids??[id]
  if(!Array.isArray(list)||!list.length||list.length>150||new Set(list).size!==list.length||!num(n)||typeof msg!=='string'||msg.length>120)return reject('받는 사람과 수량을 확인해 주세요.')
@@ -103,7 +103,31 @@ export async function operate(d,me,input,hash){
  }else if(op==='hallToggle'){
  d.showHall=Boolean(input.showHall)
  note='명예의 전당(월별 집계) '+(d.showHall?'켜기':'끄기')
+ }else if(op==='deleteUser'){
+ if(!target)return reject('삭제할 부서원을 선택하세요.')
+ const removedLogs=d.logs.filter(x=>x.id===id).length
+ d.logs=d.logs.filter(x=>x.id!==id)
+ const removedOrders=d.orders?d.orders.filter(o=>o.user===id).length:0
+ if(d.orders)d.orders=d.orders.filter(o=>o.user!==id)
+ d.users=d.users.filter(u=>u.id!==id)
+ for(const k of Object.keys(d.sid))if(d.sid[k].id===id)delete d.sid[k]
+ deletedUser={id,name:target.name,removedLogs,removedOrders}
+ note=target.name+' 부서원 삭제 (지급 '+removedLogs+'건 · 교환 '+removedOrders+'건 정리)'
+ }else if(op==='clearUserLogs'){
+ if(!target)return reject('기록을 삭제할 부서원을 선택하세요.')
+ const removedLogs=d.logs.filter(x=>x.id===id).length
+ d.logs=d.logs.filter(x=>x.id!==id)
+ const removedOrders=d.orders?d.orders.filter(o=>o.user===id).length:0
+ if(d.orders)d.orders=d.orders.filter(o=>o.user!==id)
+ target.bal=0
+ clearedUserLogs={id,name:target.name,removedLogs,removedOrders}
+ note=target.name+' 기록 삭제 (지급 '+removedLogs+'건 · 교환 '+removedOrders+'건, 잔액 0 초기화)'
+ }else if(op==='clearAllLogs'){
+ const removedLogs=d.logs.length,removedOrders=(d.orders||[]).length,removedAudit=(d.audit||[]).length
+ d.logs=[];d.orders=[];d.audit=[]
+ for(const u of d.users)u.bal=0
+ return {clearedAllLogs:{removedLogs,removedOrders,removedAudit}}
  }else return reject('지원하지 않는 작업이에요.')
  ;(d.audit??=[]).unshift({note,actor,t:now,token})
- return {resetDone}
+ return {resetDone,deletedUser,clearedUserLogs}
 }

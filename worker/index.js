@@ -122,7 +122,11 @@ let v=JSON.stringify(d)
 if(new TextEncoder().encode(v).length>1700000)return bad('저장 용량을 확인해 주세요.')
 let res=await(row?q('update wallet set v=? where k=1 and v=?').bind(v,row.v):q('insert or ignore into wallet values(1,?)').bind(v)).run()
 if(!res.meta.changes)return bad('다른 변경이 있어요. 다시 시도해 주세요.')}
+const clearReceipt=async(acc,prefix=false)=>{try{await q(prefix?'delete from award_receipts where account like ?':'delete from award_receipts where account=?').bind(acc).run()}catch(e){if(!String(e).includes('no such table'))throw e}}
 if(outcome.resetDone)await clearFail(outcome.resetDone)
+if(outcome.deletedUser){await clearFail(outcome.deletedUser.name);await clearReceipt('live:'+outcome.deletedUser.id)}
+if(outcome.clearedUserLogs)await clearReceipt('live:'+outcome.clearedUserLogs.id)
+if(outcome.clearedAllLogs)await clearReceipt('live:%',true)
 const history=d.logs.filter(x=>admin||x.id===me.id)
 let batch=null
 if(!admin&&claimAwards===true&&['view','login','activate'].includes(op)){

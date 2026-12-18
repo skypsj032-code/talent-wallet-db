@@ -396,3 +396,104 @@ test('supports legacy accounts missing birthHash during login and optional-pin r
   const reactivated = await api('activate', { name: '기존회원', pin: '0315', confirm: '기존회원', p: '5678', repeat: '5678' });
   assert.ok(reactivated.key);
 });
+
+test('admin deleteUser, clearUserLogs, and clearAllLogs clean ledger, sessions, lockouts, and award_receipts', async () => {
+  const env = createMemEnv();
+  const origin = 'https://wallet.example';
+  async function api(op, data = {}) {
+    const res = await app.fetch(
+      new Request(origin + '/api', {
+        method: 'POST',
+        headers: { origin, 'content-type': 'application/json' },
+        body: JSON.stringify({ op, token: crypto.randomUUID(), ...data })
+      }),
+      env
+    );
+    assert.equal(res.status, 200);
+    return res.json();
+  }
+
+  await api('view');
+  const pass = 'StrongPass!123';
+  const admin = await api('setup', { name: '관리자이', confirm: '관리자이', p: pass, repeat: pass, code: env.SETUP_KEY });
+  await api('settings', { key: admin.key, name: '전도4부', unit: '별' });
+  await api('preset', { key: admin.key, msg: '출석', n: 5 });
+  const itemRes = await api('item', { key: admin.key, msg: '간식', n: 5 });
+  const itemId = itemRes.items.find((x) => x.label === '간식').id;
+
+  const add1 = await api('add', { key: admin.key, name: '김청년', pin: '0221' });
+  const add2 = await api('add', { key: admin.key, name: '박청년', pin: '0514' });
+  const id1 = add1.users.find((u) => u.name === '김청년').id;
+  const id2 = add2.users.find((u) => u.name === '박청년').id;
+
+  const s1 = await api('activate', { name: '김청년', pin: '0221', confirm: '김청년', p: '4829', repeat: '4829' });
+  const s2 = await api('activate', { name: '박청년', pin: '0514', confirm: '박청년', p: '7391', repeat: '7391' });
+  await api('role', { key: admin.key, id: id1, role: '조장' });
+
+  await api('give', { key: admin.key, ids: [id1, id2], n: 20, msg: '선물' });
+  await api('redeem', { key: s1.key, id: itemId, n: 5 });
+  await api('redeem', { key: s2.key, id: itemId, n: 5 });
+  assert.ok((await api('view', { key: s1.key, claimAwards: true })).batch);
+  assert.ok((await api('view', { key: s2.key, claimAwards: true })).batch);
+
+  // Non-admin rejection & admin target protection
+  assert.ok((await api('clearUserLogs', { key: s1.key, id: id2 })).error);
+  assert.ok((await api('deleteUser', { key: s1.key, id: id2 })).error);
+  assert.ok((await api('clearAllLogs', { key: s1.key })).error);
+  assert.ok((await api('clearUserLogs', { key: admin.key, id: 'admin' })).error);
+  assert.ok((await api('deleteUser', { key: admin.key, id: 'admin' })).error);
+
+  // clearUserLogs resets member 1 balance/logs/orders & award_receipts while keeping account, role, and member 2 intact
+  const cleared1 = await api('clearUserLogs', { key: admin.key, id: id1 });
+  assert.equal(cleared1.clearedUserLogs.name, '김청년');
+  assert.equal(cleared1.clearedUserLogs.removedLogs, 1);
+  assert.equal(cleared1.clearedUserLogs.removedOrders, 1);
+  assert.equal(cleared1.users.find((u) => u.id === id1).bal, 0);
+  assert.equal(cleared1.users.find((u) => u.id === id1).staff, '조장');
+  assert.equal(cleared1.users.find((u) => u.id === id2).bal, 15);
+  assert.ok(!cleared1.logs.some((l) => l.id === id1));
+  assert.ok(cleared1.logs.some((l) => l.id === id2));
+  assert.ok(!cleared1.orders.some((o) => o.user === id1));
+  assert.ok(cleared1.orders.some((o) => o.user === id2));
+
+  const m1Relogin = await api('login', { name: '김청년', p: '4829', role: 'member' });
+  assert.ok(m1Relogin.key);
+  await api('give', { key: admin.key, id: id1, n: 10, msg: '초기화 후 재지급' });
+  const m1Award = await api('view', { key: m1Relogin.key, claimAwards: true });
+  assert.equal(m1Award.bal, 10);
+  assert.equal(m1Award.batch.amount, 10);
+
+  // Lock out member 2, then deleteUser removes member 2, invalidates session, clears lockout, and frees name
+  for (let i = 0; i < 5; i++) {
+    assert.ok((await api('login', { name: '박청년', p: '0000', role: 'member' })).error);
+  }
+  const del2 = await api('deleteUser', { key: admin.key, id: id2 });
+  assert.equal(del2.deletedUser.name, '박청년');
+  assert.ok(!del2.users.some((u) => u.id === id2));
+  assert.ok(!del2.logs.some((l) => l.id === id2));
+  assert.ok(!del2.orders.some((o) => o.user === id2));
+  assert.equal((await api('view', { key: s2.key })).login, true);
+
+  const reAdd2 = await api('add', { key: admin.key, name: '박청년', pin: '0514' });
+  assert.ok(reAdd2.users.some((u) => u.name === '박청년'));
+  assert.equal((await api('login', { name: '박청년', p: '0514', role: 'member' })).verified, true);
+
+  // clearAllLogs wipes logs, orders, audit and resets all balances + receipts while preserving accounts, roles & config
+  const wipe = await api('clearAllLogs', { key: admin.key });
+  assert.ok(wipe.clearedAllLogs);
+  assert.deepEqual(wipe.logs, []);
+  assert.deepEqual(wipe.orders, []);
+  assert.deepEqual(wipe.audit, []);
+  assert.equal(wipe.team, '전도4부');
+  assert.equal(wipe.unit, '별');
+  assert.ok(wipe.items.some((x) => x.label === '간식'));
+  assert.ok(wipe.presets.some((x) => x.label === '출석'));
+  assert.equal(wipe.users.find((u) => u.id === id1).bal, 0);
+  assert.equal(wipe.users.find((u) => u.id === id1).staff, '조장');
+
+  await api('give', { key: admin.key, id: id1, n: 7, msg: '전체삭제 후 지급' });
+  const m1AfterWipe = await api('view', { key: m1Relogin.key, claimAwards: true });
+  assert.equal(m1AfterWipe.bal, 7);
+  assert.equal(m1AfterWipe.batch.amount, 7);
+});
+
