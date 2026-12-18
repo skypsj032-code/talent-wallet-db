@@ -18,6 +18,10 @@ export const effects=`<style>
 .rankShift[data-dir=down]{background:#e4edff;color:#234591}.rankShift[data-dir=new]{color:#743c00;background:#ffe9a8}
 #rankFlash{position:fixed;inset:auto 50% max(20px,env(safe-area-inset-bottom)) auto;transform:translateX(50%);width:max-content;max-width:94vw;box-sizing:border-box;padding:13px 21px;border:1px solid #f7cf79;border-radius:18px;background:#102641;color:#ffdf92;box-shadow:0 8px 32px #081b3944;font:700 16px/1.55 system-ui;z-index:9998;pointer-events:none;text-align:center;overflow-wrap:anywhere}
 #liveRanks article{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid #dde4ed;gap:6px;overflow-wrap:anywhere}#liveRanks strong{white-space:nowrap}#liveRanks b{min-width:0}
+
+.tCount{display:inline-block;position:relative;font-variant-numeric:tabular-nums;line-height:1.15}
+.tDiff{position:absolute;right:0;bottom:100%;font:800 14px/1.35 system-ui;letter-spacing:0;border-radius:20px;white-space:nowrap;box-shadow:0 3px 12px #14244430;padding:2px 9px;pointer-events:none;z-index:3}
+.tDiff.up{background:#ffdc7e;color:#563200}.tDiff.down{background:#c5e4ff;color:#103c87;bottom:auto;top:100%}
 </style><script>
 const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 const rolls=new WeakMap()
@@ -32,6 +36,28 @@ function rise(el,from,to,pre='',after='',duration=950){
   if(p<1)requestAnimationFrame(tick)
  }
  tick(start)
+}
+function rollTalent(el,from,to,unit='',delay=0){
+ if(!el)return
+ const change=to-from
+ if(!change||still()){el.textContent=to.toLocaleString('ko-KR')+unit;return}
+ const wrap=document.createElement('span'),digits=document.createElement('span')
+ wrap.className='tCount'
+ digits.style.display='inline-block'
+ digits.textContent=from.toLocaleString('ko-KR')+unit
+ wrap.append(digits);el.replaceChildren(wrap)
+ const up=change>0,sign=up?1:-1
+ setTimeout(()=>{
+  if(!wrap.isConnected)return
+  rise(digits,from,to,'',unit,1150)
+  const badge=document.createElement('span')
+  badge.className='tDiff '+(up?'up':'down')
+  badge.textContent=(up?'+':'−')+Math.abs(change).toLocaleString('ko-KR')
+  wrap.append(badge)
+  digits.animate?.([{transform:'translateY('+(sign*9)+'px) scale(.95)'},{transform:'translateY('+(-sign*5)+'px) scale(1.12)',color:up?'#e29506':'#449cff',offset:.38},{transform:'translateY(0) scale(1)'}],{duration:980,easing:'ease-out'})
+  badge.animate?.([{opacity:0,transform:'translateY('+(sign*10)+'px)'},{opacity:1,transform:'translateY(0)',offset:.14},{opacity:1,offset:.74},{opacity:0,transform:'translateY('+(-sign*14)+'px)'}],{duration:1950,fill:'forwards'})
+  setTimeout(()=>badge.remove(),2000)
+ },delay)
 }
 function nodeFX(parent,cls,text=''){
  const el=document.createElement('div');el.className=cls;el.textContent=text;parent.append(el);return el
@@ -140,6 +166,7 @@ function walletRanks(users,unit,old,before,mine,delay){
   const row=document.createElement('article'),label=document.createElement('b'),value=document.createElement('strong')
   label.textContent=x.rank+'위　'+x.name;value.textContent=x.balance.toLocaleString()+' '+unit
   row.append(label,value);box.append(row)
+  if(old)rollTalent(value,old.find(y=>y.name===x.name)?.bal??0,x.balance,' '+unit,delay)
  }
  moveRanks([...box.children],before,old&&rankList(old),list,mine,delay)
 }
