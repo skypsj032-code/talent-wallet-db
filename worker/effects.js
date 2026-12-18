@@ -13,6 +13,11 @@ export const effects=`<style>
 #awardFX .dismiss{position:absolute;top:10px;right:12px;padding:0;width:38px;height:38px;font:24px/1 system-ui;color:white;background:transparent;border:0;cursor:pointer;margin:0}
 #awardFX .timer{position:absolute;bottom:8px;left:15%;height:3px;width:70%;border-radius:5px;background:#ffde91;transform-origin:left}
 @media(max-height:470px){#awardFX .seal{font-size:54px;margin-bottom:10px}#awardFX .sum{font-size:30px}#awardFX .ticket{padding-bottom:18px}}
+
+.rankShift{display:inline-block;vertical-align:middle;margin-inline-start:5px;padding:3px 6px;border-radius:8px;font:bold 12px/1.25 system-ui;white-space:nowrap;background:#d6f8e7;color:#06583f;letter-spacing:0}
+.rankShift[data-dir=down]{background:#e4edff;color:#234591}.rankShift[data-dir=new]{color:#743c00;background:#ffe9a8}
+#rankFlash{position:fixed;inset:auto 50% max(20px,env(safe-area-inset-bottom)) auto;transform:translateX(50%);width:max-content;max-width:94vw;box-sizing:border-box;padding:13px 21px;border:1px solid #f7cf79;border-radius:18px;background:#102641;color:#ffdf92;box-shadow:0 8px 32px #081b3944;font:700 16px/1.55 system-ui;z-index:9998;pointer-events:none;text-align:center;overflow-wrap:anywhere}
+#liveRanks article{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid #dde4ed;gap:6px;overflow-wrap:anywhere}#liveRanks strong{white-space:nowrap}#liveRanks b{min-width:0}
 </style><script>
 const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 const rolls=new WeakMap()
@@ -83,4 +88,60 @@ function award(kind,n,unit,title,caption,target){
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('awardFX')?.remove()})
 window.addEventListener('pagehide',()=>document.getElementById('awardFX')?.remove())
+
+function rankList(users){
+ const sorted=users.filter(x=>x.bal>0).sort((a,b)=>b.bal-a.bal)
+ return sorted.map(x=>({name:x.name,balance:x.bal,rank:1+sorted.findIndex(y=>y.bal===x.bal)}))
+}
+function rankDiff(old,now){
+ const byKey=new Map(old.map(x=>[x.name||x.track,x]))
+ return now.map(x=>{
+  const was=byKey.get(x.name||x.track)
+  return !was?{dir:'new',label:'신규',x}:was.rank===x.rank?null:{dir:was.rank>x.rank?'up':'down',label:(was.rank>x.rank?'▲ ':'▼ ')+Math.abs(was.rank-x.rank),x,from:was.rank}
+ })
+}
+let flashTimer
+function clearRanks(){clearTimeout(flashTimer);document.getElementById('rankFlash')?.remove()}
+function moveRanks(lines,before,old,now,mine,delay){
+ if(!old)return
+ const changes=rankDiff(old,now),events=changes.filter(Boolean)
+ if(!events.length)return
+ const focus=events.find(v=>mine&&v.x.name===mine)||events.find(v=>v.dir!=='down')||events[0]
+ const top=lines.map(el=>el.getBoundingClientRect().top)
+ changes.forEach((v,i)=>{
+  if(!v||!lines[i])return
+  const el=lines[i],j=old.findIndex(x=>(x.name||x.track)===(v.x.name||v.x.track))
+  const tag=document.createElement('span');tag.className='rankShift';tag.dataset.dir=v.dir;tag.textContent=v.label
+  tag.title=v.from?v.from+'위 → '+v.x.rank+'위':'새로 진입했어요'
+  el.querySelector('b').append(tag)
+  setTimeout(()=>tag.remove(),delay+7000)
+  if(still()||!el.animate)return
+  const y=Math.max(-360,Math.min(360,(before[j]??(top[i]+36))-top[i]))
+  const tint=v.dir==='down'?'#639cff66':v.dir==='new'?'#ffcb4580':'#28dfa966'
+  el.animate([{transform:'translateY('+y+'px)',opacity:v.from?0.85:0},{transform:'translateY(0)',opacity:1}],{delay,duration:820,easing:'cubic-bezier(.2,.85,.2,1)',fill:'backwards'})
+  el.animate([{boxShadow:'inset 0 0 0 0 transparent'},{boxShadow:'inset 0 0 0 3px '+tint+',inset 0 0 50px '+tint,offset:.32},{boxShadow:'inset 0 0 0 0 transparent'}],{delay,duration:2100})
+ })
+ clearRanks()
+ flashTimer=setTimeout(()=>{
+  if(!lines[0]?.isConnected||document.hidden)return
+  const bar=document.createElement('div');bar.id='rankFlash';bar.setAttribute('role','status')
+  const who=mine&&focus.x.name===mine?'내 순위':focus.x.name||'익명 부서원'
+  bar.textContent=who+'  '+(focus.from?focus.from+'위 → '+focus.x.rank+'위  '+focus.label:focus.x.rank+'위 신규 진입')+(events.length>1?'  ·  외 '+(events.length-1)+'명':'')
+  document.body.append(bar)
+  if(!still()&&bar.animate)bar.animate([{opacity:0,translate:'0 26px'},{opacity:1,translate:'0 0'}],{duration:420})
+  setTimeout(()=>bar.remove(),3800)
+ },delay)
+}
+function walletRanks(users,unit,old,before,mine,delay){
+ const box=document.getElementById('liveRanks'),list=rankList(users)
+ box.replaceChildren()
+ if(!list.length){box.textContent='아직 달란트를 받은 부서원이 없어요.';return}
+ for(const x of list){
+  const row=document.createElement('article'),label=document.createElement('b'),value=document.createElement('strong')
+  label.textContent=x.rank+'위　'+x.name;value.textContent=x.balance.toLocaleString()+' '+unit
+  row.append(label,value);box.append(row)
+ }
+ moveRanks([...box.children],before,old&&rankList(old),list,mine,delay)
+}
+window.addEventListener('pagehide',clearRanks)
 </script>`
