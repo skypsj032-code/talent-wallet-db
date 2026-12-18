@@ -1,9 +1,10 @@
+import {collect} from './receipts.js'
 const hash=async(p,s)=>{let e=new TextEncoder(),k=await crypto.subtle.importKey('raw',e.encode(p),'PBKDF2',false,['deriveBits']);return btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:e.encode(s),iterations:100000,hash:'SHA-256'},k,256))))}
 export default {async fetch(r,{DB,SETUP_KEY}){
 let url=new URL(r.url),send=x=>Response.json(x,{headers:{'Cache-Control':'no-store'}})
 if(url.pathname!='/api')return new Response("Talent API",{headers:{'Content-Type':'text/html;charset=utf-8'}})
 if(r.method!='POST'||r.headers.get('origin')!==url.origin||r.headers.get('content-type')!='application/json')return new Response('',{status:403})
-let {op,id,p,name,msg,n,unit,key,code,role,confirm,repeat,pin,members}=await r.json()
+let {claimAwards,op,id,p,name,msg,n,unit,key,code,role,confirm,repeat,pin,members}=await r.json()
 let q=s=>DB.prepare(s)
 if(typeof op!=='string'||!['view','setup','login','verify','activate','logout','give','add','import','settings'].includes(op))return send({error:'잘못된 요청입니다.'})
 if(['setup','login','verify','activate'].includes(op)){
@@ -78,6 +79,11 @@ let v=JSON.stringify(d)
 if(new TextEncoder().encode(v).length>1700000)return bad('저장 용량을 확인해 주세요.')
 let res=await(row?q('update wallet set v=? where k=1 and v=?').bind(v,row.v):q('insert or ignore into wallet values(1,?)').bind(v)).run()
 if(!res.meta.changes)return bad('다른 변경이 있어요. 다시 시도해 주세요.')}
-return send({issued,key,admin,team:d.team,unit:d.unit,name:me.name,bal:me.bal,users:d.users.slice(1).filter(u=>admin||u.bal>0).map(({id,name,bal})=>({id:admin?id:'',name,bal})).sort((a,b)=>b.bal-a.bal),logs:d.logs.filter(x=>admin||x.id==me.id).slice(0,100)})
+const history=d.logs.filter(x=>admin||x.id===me.id)
+let batch=null
+if(!admin&&claimAwards===true&&['view','login','activate'].includes(op)){
+ try{batch=await collect(DB,'live:'+me.id,history)}catch{console.error('Award receipt pending')}
+}
+return send({batch,issued,key,admin,team:d.team,unit:d.unit,name:me.name,bal:me.bal,users:d.users.slice(1).filter(u=>admin||u.bal>0).map(({id,name,bal})=>({id:admin?id:'',name,bal})).sort((a,b)=>b.bal-a.bal),logs:history.slice(0,100)})
 }}
 
