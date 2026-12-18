@@ -10,11 +10,12 @@ export async function collect(db,account,logs,epoch=0){
  }
  if(row&&row.epoch>epoch)return null
  const seen=row?.epoch===epoch?row.seen:0
- const count=logs.length-seen
+ let count=logs.length-seen
  if(count<=0)return null
- const amount=logs.slice(0,count).reduce((sum,item)=>sum+item.n,0)
+ const active=logs.slice(0,count).filter(x=>!x.voided);count=active.length
+ const amount=active.reduce((sum,item)=>sum+item.n,0)
  // A simultaneous session may have claimed this batch while we were reading.
  const write=row?db.prepare('UPDATE award_receipts SET epoch=?,seen=? WHERE account=? AND epoch=? AND seen=?').bind(epoch,logs.length,account,row.epoch,row.seen)
  :db.prepare('INSERT OR IGNORE INTO award_receipts(account,epoch,seen) VALUES(?,?,?)').bind(account,epoch,logs.length)
- return (await write.run()).meta.changes?{amount,count}:null
+ return (await write.run()).meta.changes&&count?{amount,count}:null
 }

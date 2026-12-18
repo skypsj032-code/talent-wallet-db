@@ -1,3 +1,5 @@
+import {goals} from './goals.js'
+import {stats} from './operations.js'
 import {effects} from './effects.js'
 const day=t=>new Date(t+32400000).toISOString().slice(0,10)
 export function summary(d,period,now,privateView,named=false){
@@ -6,7 +8,7 @@ export function summary(d,period,now,privateView,named=false){
  const start=period==='all'?'':dates[0]
  const members=d.users.slice(1), amounts=new Map(), series=new Map(dates.map(k=>[k,0]))
  let total=0,count=0,daily=0
- for(const x of d.logs){
+ for(const x of d.logs){if(x.voided)continue;
   const k=day(x.t)
   if(k<start||k>today)continue
   total+=x.n;count++
@@ -14,7 +16,7 @@ export function summary(d,period,now,privateView,named=false){
   if(series.has(k))series.set(k,series.get(k)+x.n)
   amounts.set(x.id,(amounts.get(x.id)||0)+x.n)
  }
- const result={total,count,daily,members:members.length,received:amounts.size,trend:[...series],now}
+ const result={credited:d.logs.reduce((v,x)=>v+x.n,0),total,count,daily,members:members.length,received:amounts.size,trend:[...series],now}
  const sorted=members.filter(u=>u.bal>0).sort((a,b)=>b.bal-a.bal)
  let rank=0
  result.ranking=sorted.map((u,i)=>{
@@ -28,7 +30,7 @@ export function summary(d,period,now,privateView,named=false){
 export async function board(request,env){
  const url=new URL(request.url)
  const headers={'Cache-Control':'no-store','X-Robots-Tag':'noindex','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer'}
- if(url.pathname!='/board/data')return new Response(page.replace('<script>',()=>effects+'<script>'),{headers:{...headers,'Content-Type':'text/html;charset=UTF-8'}})
+ if(url.pathname!='/board/data')return new Response(page.replace('<script>',()=>effects+goals+'<script>'),{headers:{...headers,'Content-Type':'text/html;charset=UTF-8'}})
  const reply=(data,status=200)=>Response.json(data,{headers,status})
  const privateView=request.method==='POST'
  if(privateView&&request.headers.get('origin')!==url.origin)return reply({},403)
@@ -44,6 +46,7 @@ export async function board(request,env){
   const session=d.sid[request.headers.get('Authorization')?.replace(/^Bearer /,'')]
   const named=!!(session?.end>now&&d.users.some(u=>u.id===session.id))
   const result=summary(d,url.searchParams.get('period'),now,privateView,named)
+  result.goal=stats(d,now).goal
   if(!named){
    const seed=(request.headers.get('X-Board-View')||'').slice(0,48)
    const rows=d.users.slice(1).filter(u=>u.bal>0).sort((a,b)=>b.bal-a.bal)
@@ -88,7 +91,7 @@ h1,nav h2{font-size:clamp(22px,2vw,32px);margin:0}.panel{padding:14px;margin:0}.
 </style>
 <main>
 <header><b>✦　달란트 지갑</b><div><button id="full">전체 화면</button> <a href="/">지갑으로 ↗</a></div></header>
-<div class="layout"><div class="leaders">
+<div id="goalBox"></div><div class="layout"><div class="leaders">
 <div class="heading"><h1>달란트 순위</h1><small>현재 잔액 기준</small></div>
 <section class="panel"><div id="ranking" role="list" aria-label="달란트 순위">순위를 불러오는 중…</div><small id="rankNote"></small></section></div>
 <div class="stats"><nav><h2>전체 지급 현황</h2><div id="tabs"><button data-p="7" aria-pressed="false">최근 7일</button><button data-p="30" aria-pressed="false">최근 30일</button><button data-p="all" aria-pressed="true">전체</button></div></nav>
@@ -130,10 +133,10 @@ function drawRanks(d,old,delta){
  }
  put('rankNote',d.ranking.length?(d.named?'동점자는 공동 순위로 표시돼요.':'로그인하면 부서원 이름을 볼 수 있어요.'):'')
 }
-function render(d){
+function render(d){goalCard(d.goal);
  const old=prevBoard&&prevBoard.named===d.named?prevBoard:null
  const sum=x=>x.ranking.reduce((a,b)=>a+b.balance,0)
- const delta=old?sum(d)-sum(old):0
+ const delta=old?d.credited-old.credited:0
  const same=old&&prevPeriod===period
  const heights=Array.from($('chart').children,b=>b.style.height)
  prevBoard=d;prevPeriod=period

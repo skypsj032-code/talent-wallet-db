@@ -1,12 +1,13 @@
+import {operate,actions,extras,ref} from './operations.js'
 import {collect} from './receipts.js'
 const hash=async(p,s)=>{let e=new TextEncoder(),k=await crypto.subtle.importKey('raw',e.encode(p),'PBKDF2',false,['deriveBits']);return btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:e.encode(s),iterations:100000,hash:'SHA-256'},k,256))))}
 export default {async fetch(r,{DB,SETUP_KEY}){
 let url=new URL(r.url),send=x=>Response.json(x,{headers:{'Cache-Control':'no-store'}})
 if(url.pathname!='/api')return new Response("Talent API",{headers:{'Content-Type':'text/html;charset=utf-8'}})
 if(r.method!='POST'||r.headers.get('origin')!==url.origin||r.headers.get('content-type')!='application/json')return new Response('',{status:403})
-let {claimAwards,op,id,p,name,msg,n,unit,key,code,role,confirm,repeat,pin,members}=await r.json()
+const input=await r.json();let outcome={};let {claimAwards,op,id,p,name,msg,n,unit,key,code,role,confirm,repeat,pin,members}=input
 let q=s=>DB.prepare(s)
-if(typeof op!=='string'||!['view','setup','login','verify','activate','logout','give','add','import','settings'].includes(op))return send({error:'잘못된 요청입니다.'})
+if(typeof op!=='string'||![...actions,'export','view','setup','login','verify','activate','logout','give','add','import','settings'].includes(op))return send({error:'잘못된 요청입니다.'})
 if(['setup','login','verify','activate'].includes(op)){
 const ip=r.headers.get('cf-connecting-ip')||'local'
 const bucket=Math.floor(Date.now()/60000)
@@ -36,18 +37,20 @@ if(code!==SETUP_KEY)return bad('관리자 설정 코드가 Cloudflare의 SETUP_K
 let salt=crypto.randomUUID();me={id,name,salt,h:await hash(p,salt),bal:0};d.users.push(me)}
 else if(op=='verify'||op=='activate'){
 me=byName(name)
-if(!me?.birthHash||me.h||typeof pin!='string'||!/^\d{4}$/.test(pin)||await hash(pin,me.salt)!==me.birthHash)return bad('등록된 실명과 생일 4자리를 확인해 주세요.')
+if(!me?.birthHash||me.h||typeof pin!='string'||(me.resetUntil?me.resetUntil<Date.now()||!/^\d{8}$/.test(pin):!/^\d{4}$/.test(pin))||await hash(pin,me.salt)!==me.birthHash)return bad('등록된 실명과 생일 4자리를 확인해 주세요.')
 if(op=='verify')return send({verified:true})
 if(confirm!==name)return bad('실명을 다시 확인해 주세요.')
 if(p!==repeat)return bad('두 비밀번호가 달라요.')
 if(!valid())return bad('새 비밀번호는 10~128자로 입력해 주세요.')
-me.salt=crypto.randomUUID();me.h=await hash(p,me.salt);delete me.birthHash;delete me.birthday;delete me.invite;delete me.until
+me.salt=crypto.randomUUID();me.h=await hash(p,me.salt);delete me.resetUntil;delete me.birthHash;delete me.birthday;delete me.invite;delete me.until
 }
 else if(op=='login'){me=name==='admin'?find('admin'):byName(name);if(!me?.h||(me.id=='admin')!==(name==='admin')||(me.id=='admin')!==(role=='admin')||typeof p!='string'||await hash(p,me.salt)!=me.h)return bad('아이디와 비밀번호를 확인해 주세요.')}
 else if(!me)return send({login:true})
 let admin=me.id=='admin'
 if(['setup','login','activate'].includes(op)){key=crypto.randomUUID();for(let k in d.sid)if(d.sid[k].end<Date.now())delete d.sid[k];d.sid[key]={id:me.id,end:Date.now()+43200000}}
 else if(op=='logout')delete d.sid[key]
+else if(actions.includes(op)){outcome=await operate(d,me,input,hash);if(outcome.error)return bad(outcome.error)}
+else if(op==='export'&&admin)return send({logs:d.logs,orders:d.orders||[],audit:d.audit||[],members:d.users.slice(1).map(u=>[u.name,u.bal,u.staff||'부서원'])})
 else if(op!='view'){
 if(!admin)return bad('관리자 전용입니다.')
 if(op=='import'){
@@ -56,7 +59,7 @@ let count=0
 for(let m of members){
 if(!real(m?.name)||!(/^[a-f0-9]{32}$/.test(m.salt))||!(/^[a-zA-Z0-9+/]{43}=$/.test(m.birthHash)))return bad('등록 파일 형식이 맞지 않아요.')
 let u=byName(m.name)
-if(u?.h)continue
+if(u?.h||u?.resetUntil)continue
 if(!u){u={name:m.name,id:crypto.randomUUID(),bal:0};d.users.push(u)}
 delete u.invite;delete u.until;Object.assign(u,{salt:m.salt,birthHash:m.birthHash});count++
 }
@@ -71,7 +74,6 @@ if(!u){u={id:crypto.randomUUID(),name,bal:0};d.users.push(u)}
 delete u.invite;delete u.until;u.salt=crypto.randomUUID();u.birthHash=await hash(pin,u.salt)
 }
 else if(op=='settings'&&name?.trim()&&unit?.trim()&&name.length<=25&&unit.length<=10){d.team=name;d.unit=unit}
-else if(op=='give'&&find(id)&&id!='admin'&&Number.isInteger(n)&&n>0&&n<=99999&&typeof msg=='string'&&msg.length<=120){find(id).bal+=n;d.logs.unshift({id,name:find(id).name,n,msg,t:Date.now()})}
 else return bad('입력 내용을 확인해 주세요.')}
 if(op=='view'&& !me)return send({login:true})
 if(op!='view'){
@@ -84,6 +86,7 @@ let batch=null
 if(!admin&&claimAwards===true&&['view','login','activate'].includes(op)){
  try{batch=await collect(DB,'live:'+me.id,history)}catch{console.error('Award receipt pending')}
 }
-return send({batch,issued,key,admin,team:d.team,unit:d.unit,name:me.name,bal:me.bal,users:d.users.slice(1).filter(u=>admin||u.bal>0).map(({id,name,bal})=>({id:admin?id:'',name,bal})).sort((a,b)=>b.bal-a.bal),logs:history.slice(0,100)})
+const extra=extras(d,me)
+return send({...extra,...outcome,batch,issued,key,admin,team:d.team,unit:d.unit,name:me.name,bal:me.bal,users:d.users.slice(1).filter(u=>extra.canGive||u.bal>0).map(({id,name,bal,staff})=>({id:extra.canGive?id:'',name,bal,staff:admin?staff:undefined})).sort((a,b)=>b.bal-a.bal),logs:history.slice(0,admin?history.length:100).map((x,i)=>({...x,ref:admin?ref(x,i,d):undefined,token:undefined}))})
 }}
 
