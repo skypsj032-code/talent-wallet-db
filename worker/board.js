@@ -44,6 +44,14 @@ export async function board(request,env){
   const session=d.sid[request.headers.get('Authorization')?.replace(/^Bearer /,'')]
   const named=!!(session?.end>now&&d.users.some(u=>u.id===session.id))
   const result=summary(d,url.searchParams.get('period'),now,privateView,named)
+  if(!named){
+   const seed=(request.headers.get('X-Board-View')||'').slice(0,48)
+   const rows=d.users.slice(1).filter(u=>u.bal>0).sort((a,b)=>b.bal-a.bal)
+   await Promise.all(rows.map(async(u,i)=>{
+    const bytes=new TextEncoder().encode(seed+':'+u.id)
+    result.ranking[i].track=btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)))).slice(0,20)
+   }))
+  }
   if(!privateView){const token=request.headers.get('Authorization')?.replace(/^Bearer /,'')
   result.admin=!!(token&&d.sid[token]?.id==='admin'&&d.sid[token]?.end>now)}
   return reply(result)
@@ -98,16 +106,10 @@ h1,nav h2{font-size:clamp(22px,2vw,32px);margin:0}.panel{padding:14px;margin:0}.
 const $=id=>document.getElementById(id),num=n=>n.toLocaleString('ko-KR'),put=(id,v)=>$(id).textContent=v
 let period='all',detail=false,seq=0
 function hide(){detail=false;$('private').hidden=true;$('rows').replaceChildren();put('detail','관리자용 개인별 집계 열기')}
+const boardView=crypto.randomUUID()
 let prevBoard,prevPeriod
 function drawRanks(d,old,delta){
  const before=Array.from($('ranking').querySelectorAll('.place'),el=>el.getBoundingClientRect().top)
- const free=new Set((old?.ranking||[]).map((_,i)=>i))
- const match=d.ranking.map(u=>{
-  const i=[...free].find(j=>d.named?old.ranking[j].name===u.name:old.ranking[j].balance===u.balance)
-  free.delete(i);return i
- })
- if(!d.named&&free.size===1&&match.filter(i=>i===undefined).length===1)match[match.indexOf(undefined)]=[...free][0]
-
  const box=$('ranking'),pos=box.scrollTop
  box.replaceChildren()
  if(!d.ranking.length){let msg=document.createElement('div');msg.className='empty';msg.textContent='첫 달란트가 지급되면 순위가 표시돼요.';box.append(msg)}
@@ -118,23 +120,14 @@ function drawRanks(d,old,delta){
   line.append(badge,name,points);box.append(line)
  }
  box.scrollTop=pos
- if(delta>0&&!still())Array.from(box.querySelectorAll('.place')).forEach((line,i)=>{
-  const j=match[i],was=old.ranking[j],u=d.ranking[i],dy=before[j]-line.getBoundingClientRect().top
-  const changed=u.balance>(was?.balance||0)
-  if(changed||Math.abs(dy)>1){
-   const start=Number.isFinite(dy)?Math.min(420,Math.max(-420,dy)):48
-   line.animate([{transform:'translateY('+start+'px)',opacity:was?1:0},{transform:'translateY(0)',opacity:1}],{duration:850,easing:'cubic-bezier(.2,.85,.2,1)'})
+ const lines=Array.from(box.querySelectorAll('.place'))
+ if(old&&delta>0){
+  moveRanks(lines,before,old.ranking,d.ranking,null,1900)
+  for(const [i,u] of d.ranking.entries()){
+   const prior=old.ranking.find(x=>(x.name||x.track)===(u.name||u.track))
+   if(u.balance>(prior?.balance||0)&&!still())rise(lines[i].querySelector('strong'),prior?.balance||0,u.balance,'',' 달란트')
   }
-  if(changed){
-   rise(line.querySelector('strong'),was?.balance||0,u.balance,'',' 달란트')
-   line.style.position='relative';line.style.zIndex=2
-   line.animate([{boxShadow:'inset 0 0 0 0 transparent'},{boxShadow:'inset 0 0 0 3px #f9bf4c,inset 0 0 32px #ffcb5770',offset:.36},{boxShadow:'inset 0 0 0 0 transparent'}],2300)
-   if(was&&was.rank>u.rank){
-    const tag=document.createElement('small');tag.textContent=' ▲'+(was.rank-u.rank);tag.style.color=i?'#087354':'#9df6ca'
-    line.querySelector('b').append(tag);setTimeout(()=>tag.remove(),4000)
-   }
-  }
- })
+ }
  put('rankNote',d.ranking.length?(d.named?'동점자는 공동 순위로 표시돼요.':'로그인하면 부서원 이름을 볼 수 있어요.'):'')
 }
 function render(d){
@@ -144,7 +137,7 @@ function render(d){
  const same=old&&prevPeriod===period
  const heights=Array.from($('chart').children,b=>b.style.height)
  prevBoard=d;prevPeriod=period
- drawRanks(d,old,delta)
+ if(!old||!$('ranking').querySelector('.place')||JSON.stringify(old.ranking)!==JSON.stringify(d.ranking))drawRanks(d,old,delta)
  if(delta>0)award('board',delta,'달란트')
  put('label',period==='all'?'누적 지급 달란트':'최근 '+period+'일 지급 달란트')
  put('total',num(d.total));put('count',num(d.count)+'건');put('today','오늘 +'+num(d.daily)+' 달란트')
@@ -179,13 +172,13 @@ function render(d){
 async function update(){
  const id=++seq
  try{
- const res=await fetch('/board/data?period='+period,{cache:'no-store',signal:AbortSignal.timeout?.(10000),method:detail?'POST':'GET',headers:sessionStorage.talentKey?{Authorization:'Bearer '+sessionStorage.talentKey}:{}})
+ const res=await fetch('/board/data?period='+period,{cache:'no-store',signal:AbortSignal.timeout?.(10000),method:detail?'POST':'GET',headers:sessionStorage.talentKey?{Authorization:'Bearer '+sessionStorage.talentKey}:{'X-Board-View':boardView}})
  if(id!==seq)return
  if(res.status===403){hide();throw Error('관리자로 다시 로그인해 주세요.')}
  if(!res.ok)throw Error('연결 실패 · 이전 집계가 남아 있을 수 있어요.')
  const d=await res.json();if(id!==seq)return
  if(d.waiting)throw Error('관리자 최초 설정 후 집계가 시작돼요.')
- $('detail').hidden=!d.admin&&!detail;render(d);$('status').className='';put('status','● '+new Date(d.now).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul'})+' 기준 · 한국 시간 · 30초마다 갱신')
+ $('detail').hidden=!d.admin&&!detail;render(d);$('status').className='';put('status','● '+new Date(d.now).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul'})+' 기준 · 한국 시간 · 5초마다 갱신')
  }catch(e){if(id===seq){hide();put('ranking','순위를 불러오지 못했어요.');put('rankNote','');$('status').className='err';put('status',e.name==='Error'?e.message:'연결을 확인하고 다시 시도해 주세요.')}}
 }
 $('tabs').onclick=e=>{if(!e.target.dataset.p)return;period=e.target.dataset.p;for(const b of $('tabs').children)b.setAttribute('aria-pressed',String(b.dataset.p===period));$('private').hidden=true;update()}
@@ -196,5 +189,5 @@ $('full').hidden=!document.fullscreenEnabled
 $('full').onclick=()=>{hide();seq++;if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){hide();seq++}else update()})
 window.onpagehide=()=>{seq++;hide();$('ranking').replaceChildren()};window.onpageshow=e=>{if(e.persisted)update()}
-update();setInterval(()=>{if(!document.hidden)update()},30000)
+update();setInterval(()=>{if(!document.hidden)update()},5000)
 </script></html>`
