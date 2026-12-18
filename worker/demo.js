@@ -1,3 +1,4 @@
+import {collect} from './receipts.js'
 import {effects} from './effects.js'
 import {board,summary} from './board.js'
 
@@ -12,7 +13,7 @@ const end='</section><footer><a href="/test">기기 역할 선택</a><small>테�
 function start(role){return style+'<header><b>✦ TALENT TEST</b><h1>'+role+'</h1></header><section>'}
 async function data(request,env,url){
  if(request.method!=='POST'||request.headers.get('origin')!==url.origin||request.headers.get('content-type')!=='application/json')return new Response('',{status:403})
- const {op,n,role,target}=await request.json()
+ const {op,n,role,target,claimAwards}=await request.json()
  if(!['view','give','reset'].includes(op)||!Object.hasOwn(roles,role))return json({error:'잘못된 요청'})
  if(op!=='view'&&role!=='send')return json({error:'전송 화면에서만 가능해요.'})
  const now=Date.now(),q=s=>env.DB.prepare(s)
@@ -42,7 +43,8 @@ async function data(request,env,url){
  }
  const id=role==='send'?target:role==='receive'?'test':role
  const logs=d.logs.filter(x=>x.id===id)
- return json({bal:users.find(u=>u.id===id)?.bal??0,reset:d.reset,count:logs.length,latest:logs[0]?.n||0})
+ const batch=role!=='send'&&claimAwards===true?await collect(env.DB,'demo:'+id,logs,d.reset):null
+ return json({batch,bal:users.find(u=>u.id===id)?.bal??0,reset:d.reset,count:logs.length,latest:logs[0]?.n||0})
 }
 export async function demo(request,env){
  const url=new URL(request.url),role=url.pathname.split('/')[2]
@@ -61,7 +63,7 @@ export async function demo(request,env){
  (send?'<form id="give"><label>지급 수량<input type=number required min=1 max=999 value=10 id="qty"></label><div class="row"><button type=button>5</button><button type=button>10</button><button type=button>20</button></div><button id="send" disabled>달란트 보내기</button></form><button id="reset" style="background:white;color:#314766">테스트 초기화</button>':'<p>이 화면을 열어 두면 2초마다 확인해요.</p><button id="sound">알림음 켜기</button>')+
  '<small>시작 잔액은 test 1, test2 5, test3 3달란트예요. 30분 뒤 테스트 화면이 종료돼요.</small>'+end+effects+`<script>
  const initialBalance=${initial[username]},role='${role}',get=id=>document.getElementById(id)
- let prev=null,busy=false,ctx
+ let returning=false,prev=null,busy=false,ctx
  function enable(){if(window.AudioContext){ctx??=new AudioContext();ctx.resume()}}
  function chime(){if(ctx?.state==='running') [523,659,784,1047].forEach((v,i)=>{const a=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+i*.09;a.frequency.value=v;g.gain.setValueAtTime(.035,t);g.gain.exponentialRampToValueAtTime(.001,t+.45);a.connect(g);g.connect(ctx.destination);a.start(t);a.stop(t+.46)})}
  async function sync(op='view'){
@@ -70,15 +72,17 @@ export async function demo(request,env){
  if(get('send')){get('send').disabled=true;get('target').disabled=true}
  try{
  const n=Number(get('qty')?.value)
- const r=await fetch('/test/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({role,op,n,target:get('target')?.value}),signal:AbortSignal.timeout?.(8000)})
+ const r=await fetch('/test/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({role,op,n,claimAwards:!document.hidden,target:get('target')?.value}),signal:AbortSignal.timeout?.(8000)})
  const d=await r.json()
  if(d.error){get('note').textContent=d.error;return}
- const diff=prev?d.bal-(prev.reset===d.reset?prev.bal:initialBalance):0
- rise(get('amount'),prev?.bal??d.bal,d.bal,'',' 달란트')
+ const diff=d.batch?.amount||0
+ const welcome=!prev||returning||d.batch?.count>1
+ returning=false
+ rise(get('amount'),diff?d.bal-diff:prev?.bal??d.bal,d.bal,'',' 달란트')
  prev=d
  get('note').textContent='연결됨 · 지급 '+d.count+'회'+(d.count?' · 최근 +'+d.latest:'')
  if(op==='give'){award('send',n,'달란트','지급 완료',get('target').value+'님에게 보냈어요');chime()}
- if(role!=='send'&&diff>0){award('receive',diff,'달란트','달란트 도착!','테스트 성공! 현재 잔액 '+d.bal+' 달란트',get('amount'));chime()}
+ if(role!=='send'&&diff>0){award('receive',diff,'달란트',welcome?'그동안 쌓인 달란트':'달란트 도착!',d.batch.count+'건 수령 · 현재 잔액 '+d.bal+' 달란트',get('amount'));chime()}
  }catch{get('note').textContent='연결을 확인해 주세요. 지급 전 잔액을 확인하세요.'}
  finally{busy=false;if(get('send')){get('send').disabled=!prev;get('target').disabled=false}}
  }
@@ -88,6 +92,7 @@ export async function demo(request,env){
  document.querySelectorAll('.row button').forEach(b=>b.onclick=()=>get('qty').value=b.textContent)
  get('reset').onclick=()=>{if(confirm('세 기기의 테스트 기록만 초기화할까요?'))sync('reset')}
  }else get('sound').onclick=()=>{enable();get('sound').textContent='알림음 켜짐'}
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)returning=true;else if(role!=='send')sync()})
  sync();if(role!=='send')setInterval(()=>{if(!document.hidden)sync()},2000)
  setTimeout(()=>location.replace('/test/'+role),1800000)
  </script></html>`)
