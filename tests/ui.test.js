@@ -57,6 +57,8 @@ test('serves main mobile-first Christmas shell with security headers, valid inli
   const clientScript = scriptMatches[2][1];
   assert.match(clientScript, /getAttribute\('id'\)/, 'Must read form id safely via getAttribute');
   assert.doesNotMatch(clientScript, /\bf\.id\b/, 'Must never use unguarded f.id due to <select name="id"> shadowing');
+  assert.match(clientScript, /\/\^\[0-9\]\{4\}\$\//);
+  assert.doesNotMatch(clientScript, /\/\^d\{4\}\$\//);
 });
 
 test('serves widescreen desktop Christmas status board (/board) and demo hook compatibility (/test)', async () => {
@@ -68,6 +70,7 @@ test('serves widescreen desktop Christmas status board (/board) and demo hook co
   assert.match(boardHtml, /id="ranking"/);
   assert.match(boardHtml, /id="chart"/);
   assert.match(boardHtml, /id="chartY"/);
+  assert.match(boardHtml, /id="anonBtn"/);
   assert.match(boardHtml, /id="goalBox"/);
   assert.match(boardHtml, /id="tabs"/);
   assert.match(boardHtml, /id="full"/);
@@ -155,13 +158,20 @@ test('supports full talent-wallet-db API lifecycle: setup, preset, item, goal, b
   const id1 = m1Add.users.find((u) => u.name === '이서연').id;
   const id2 = m2Add.users.find((u) => u.name === '박지훈').id;
 
-  // Activate both members
-  const v1 = await api('verify', { name: '이서연', pin: '0221' });
-  assert.equal(v1.verified, true);
-  const s1 = await api('activate', { name: '이서연', pin: '0221', confirm: '이서연', p: pass, repeat: pass });
-  assert.ok(s1.key);
+  // Verify birthday via unified login, reject invalid/birthday PINs, activate 4-digit PINs
+  const v1Login = await api('login', { name: '이서연', p: '0221', role: 'member' });
+  assert.equal(v1Login.verified, true);
+  assert.ok((await api('activate', { name: '이서연', pin: '0221', confirm: '이서연', p: '0221', repeat: '0221' })).error);
+  assert.ok((await api('activate', { name: '이서연', pin: '0221', confirm: '이서연', p: '123', repeat: '123' })).error);
 
-  const s2 = await api('activate', { name: '박지훈', pin: '0514', confirm: '박지훈', p: pass, repeat: pass });
+  const s1 = await api('activate', { name: '이서연', pin: '0221', confirm: '이서연', p: '4829', repeat: '4829' });
+  assert.ok(s1.key);
+  const s1Relogin = await api('login', { name: '이서연', p: '4829', role: 'member' });
+  assert.ok(s1Relogin.key);
+
+  const v2 = await api('verify', { name: '박지훈', pin: '0514' });
+  assert.equal(v2.verified, true);
+  const s2 = await api('activate', { name: '박지훈', pin: '0514', confirm: '박지훈', p: '4831', repeat: '4831' });
   assert.ok(s2.key);
 
   // Preset, item, goal
@@ -206,25 +216,136 @@ test('supports full talent-wallet-db API lifecycle: setup, preset, item, goal, b
   assert.equal(voidRes.users.find((u) => u.id === id2).bal, 0);
   assert.ok(voidRes.logs.find((l) => l.ref === logRef).voided);
 
-  // Reset password -> 8-digit PIN -> verify & activate
+  // 5-attempt lockout on member 1, then admin instant birthday reset (without entering pin) clears lockout & staff
+  for (let i = 0; i < 5; i++) {
+    const failRes = await api('login', { name: '이서연', p: '9999', role: 'member' });
+    assert.ok(failRes.error);
+  }
+  const lockedOut = await api('login', { name: '이서연', p: '4829', role: 'member' });
+  assert.match(lockedOut.error, /5회/);
+
   const resetRes = await api('reset', { key: admin.key, id: id1 });
-  assert.match(resetRes.temporary, /^\d{8}$/);
+  assert.equal(resetRes.resetDone, '이서연');
   assert.equal(resetRes.users.find((u) => u.id === id1).staff, undefined);
-  const reVerify = await api('verify', { name: '이서연', pin: resetRes.temporary });
+  assert.equal(resetRes.users.find((u) => u.id === id1).hasBirth, true);
+
+  const reVerify = await api('login', { name: '이서연', p: '0221', role: 'member' });
   assert.equal(reVerify.verified, true);
-  const reActivate = await api('activate', { name: '이서연', pin: resetRes.temporary, confirm: '이서연', p: 'NewPass!9876', repeat: 'NewPass!9876' });
+  const reActivate = await api('activate', { name: '이서연', pin: '0221', confirm: '이서연', p: '9312', repeat: '9312' });
   assert.ok(reActivate.key);
 
-  // Export & /board/data check
+  // Board anonymity toggle (admin only)
+  const nonAdminToggle = await api('boardPublic', { key: s2.key, publicNames: true });
+  assert.ok(nonAdminToggle.error);
+
+  const anonBoardData = await (
+    await app.fetch(new Request(origin + '/board/data?period=7', { headers: { 'X-Board-View': 'test-viewer' } }), env)
+  ).json();
+  assert.equal(anonBoardData.total, 25);
+  assert.equal(anonBoardData.goal.target, 100);
+  assert.equal(anonBoardData.ranking.length, 1);
+  assert.equal(anonBoardData.ranking[0].balance, 5);
+  assert.equal(anonBoardData.named, false);
+  assert.equal(anonBoardData.publicNames, false);
+  assert.equal(anonBoardData.ranking[0].name, undefined);
+
+  const publicOn = await api('boardPublic', { key: admin.key, publicNames: true });
+  assert.equal(publicOn.publicNames, true);
+  const publicBoardData = await (
+    await app.fetch(new Request(origin + '/board/data?period=7', { headers: { 'X-Board-View': 'test-viewer' } }), env)
+  ).json();
+  assert.equal(publicBoardData.named, true);
+  assert.equal(publicBoardData.publicNames, true);
+  assert.equal(publicBoardData.ranking[0].name, '이서연');
+
+  const privateBoardData = await (
+    await app.fetch(
+      new Request(origin + '/board/data?period=7', {
+        method: 'POST',
+        headers: { origin, Authorization: 'Bearer ' + admin.key }
+      }),
+      env
+    )
+  ).json();
+  assert.equal(privateBoardData.admin, true);
+  assert.ok(Array.isArray(privateBoardData.people));
+
+  const publicOff = await api('boardPublic', { key: admin.key, publicNames: false });
+  assert.equal(publicOff.publicNames, false);
+
+  // Export check
   const exported = await api('export', { key: admin.key });
   assert.ok(exported.logs.length >= 2);
   assert.equal(exported.orders.length, 1);
+});
 
-  const boardData = await (
-    await app.fetch(new Request(origin + '/board/data?period=7', { headers: { 'X-Board-View': 'test-viewer' } }), env)
-  ).json();
-  assert.equal(boardData.total, 25);
-  assert.equal(boardData.goal.target, 100);
-  assert.equal(boardData.ranking.length, 1);
-  assert.equal(boardData.ranking[0].balance, 5);
+test('supports legacy accounts missing birthHash during login and optional-pin reset', async () => {
+  const db = new DatabaseSync(':memory:');
+  const env = {
+    SETUP_KEY: 'setup-key-' + crypto.randomUUID(),
+    DB: {
+      prepare(sql) {
+        let args = [];
+        return {
+          bind(...a) {
+            args = a;
+            return this;
+          },
+          first() {
+            return db.prepare(sql).get(...args);
+          },
+          run() {
+            return { meta: db.prepare(sql).run(...args) };
+          }
+        };
+      }
+    }
+  };
+  const origin = 'https://wallet.example';
+  async function api(op, data = {}) {
+    const res = await app.fetch(
+      new Request(origin + '/api', {
+        method: 'POST',
+        headers: { origin, 'content-type': 'application/json' },
+        body: JSON.stringify({ op, token: crypto.randomUUID(), ...data })
+      }),
+      env
+    );
+    return res.json();
+  }
+
+  await api('view');
+  const pass = 'StrongPass!123';
+  const admin = await api('setup', { name: '관리자이', confirm: '관리자이', p: pass, repeat: pass, code: env.SETUP_KEY });
+  assert.ok(admin.key);
+  const added = await api('add', { key: admin.key, name: '기존회원', pin: '0101' });
+  const memberId = added.users[0].id;
+  await api('activate', { name: '기존회원', pin: '0101', confirm: '기존회원', p: '7391', repeat: '7391' });
+
+  // Simulate pre-update account whose birthHash/birthSalt were cleared upon activation
+  const row = db.prepare('SELECT v FROM wallet WHERE k = 1').get();
+  const parsed = JSON.parse(row.v);
+  const legacyUser = parsed.users.find((u) => u.id === memberId);
+  delete legacyUser.birthHash;
+  delete legacyUser.birthSalt;
+  db.prepare('UPDATE wallet SET v = ? WHERE k = 1').run(JSON.stringify(parsed));
+
+  const legacyLogin = await api('login', { name: '기존회원', p: '7391', role: 'member' });
+  assert.ok(legacyLogin.key);
+
+  const adminView = await api('view', { key: admin.key });
+  assert.equal(adminView.users.find((u) => u.id === memberId).hasBirth, false);
+
+  // Reset without pin rejects cleanly, then reset with birthday pin succeeds and enables 4-digit birthday re-activation
+  const missingPinReset = await api('reset', { key: admin.key, id: memberId });
+  assert.match(missingPinReset.error, /생일 4자리/);
+
+  const withPinReset = await api('reset', { key: admin.key, id: memberId, pin: '0315' });
+  assert.equal(withPinReset.resetDone, '기존회원');
+  assert.equal(withPinReset.users.find((u) => u.id === memberId).hasBirth, true);
+
+  const birthLogin = await api('login', { name: '기존회원', p: '0315', role: 'member' });
+  assert.equal(birthLogin.verified, true);
+  const reactivated = await api('activate', { name: '기존회원', pin: '0315', confirm: '기존회원', p: '5678', repeat: '5678' });
+  assert.ok(reactivated.key);
 });

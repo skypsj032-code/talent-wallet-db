@@ -11,7 +11,7 @@ const res=await app.fetch(new Request(origin+'/api',{method:'POST',headers:{orig
 assert.equal(res.status,200)
 return res.json()
 }
-const p=crypto.randomUUID(),name='테스트',pass={p,repeat:p},owner={name,confirm:name,...pass}
+const p=crypto.randomUUID(),name='테스트',pass={p,repeat:p},owner={name,confirm:name,...pass},pin4='4829',memberPass={p:pin4,repeat:pin4}
 assert.ok((await call('view')).setup)
 assert.ok((await call('setup',owner)).error)
 const {key}=await call('setup',{...owner,code:SETUP_KEY})
@@ -23,13 +23,13 @@ const info={name:member,pin,code:invitation.issued}
 assert.ok((await call('verify',{...info,pin:'1111'})).error)
 assert.ok((await call('verify',info)).verified)
 assert.ok((await call('activate',{...info,confirm:member,p,repeat:'wrong'})).error)
-const session=await call('activate',{...info,confirm:member,...pass})
+const session=await call('activate',{...info,confirm:member,...memberPass})
 assert.ok(session.key)
 assert.ok((await call('verify',info)).error)
 const gift={id,n:5,msg:'테스트'}
 assert.ok((await call('give',{key:session.key,...gift})).error)
 await call('give',{key,...gift})
-const second=await call('login',{name:member,p,role:'member'})
+const second=await call('login',{name:member,p:pin4,role:'member'})
 assert.equal(second.bal,5)
 assert.equal(second.logs.length,1)
 await call('logout',{key:second.key})

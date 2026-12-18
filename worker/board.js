@@ -44,9 +44,10 @@ export async function board(request,env){
    if(!key||d.sid[key]?.id!=='admin'||!(d.sid[key].end>now))return reply({},403)
   }
   const session=d.sid[request.headers.get('Authorization')?.replace(/^Bearer /,'')]
-  const named=!!(session?.end>now&&d.users.some(u=>u.id===session.id))
+  const named=Boolean(d.publicNames||(session?.end>now&&d.users.some(u=>u.id===session.id)))
   const result=summary(d,url.searchParams.get('period'),now,privateView,named)
   result.goal=stats(d,now).goal
+  result.publicNames=Boolean(d.publicNames)
   if(!named){
    const seed=(request.headers.get('X-Board-View')||'').slice(0,48)
    const rows=d.users.slice(1).filter(u=>u.bal>0).sort((a,b)=>b.bal-a.bal)
@@ -55,8 +56,7 @@ export async function board(request,env){
     result.ranking[i].track=btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)))).slice(0,20)
    }))
   }
-  if(!privateView){const token=request.headers.get('Authorization')?.replace(/^Bearer /,'')
-  result.admin=!!(token&&d.sid[token]?.id==='admin'&&d.sid[token]?.end>now)}
+  result.admin=Boolean(session?.id==='admin'&&session?.end>now)
   return reply(result)
  }catch{return reply({},503)}
 }
@@ -80,10 +80,11 @@ button:focus-visible,a:focus-visible{outline:2.5px solid var(--cobalt);outline-o
 .banner-eyebrow{font-size:11px;font-weight:800;letter-spacing:.16em;color:var(--red);margin-bottom:2px}
 .banner-left b{display:block;font-size:clamp(20px,2.3vw,26px);font-weight:860;letter-spacing:-.035em;line-height:1.15;color:var(--ink)}
 .banner-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-.banner-btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 13px;border-radius:10px;background:var(--tint);border:1px solid var(--rule);color:var(--ink);font-size:13px;font-weight:720}
+.banner-btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 13px;border-radius:10px;background:var(--tint);border:1px solid var(--rule);color:var(--ink);font-size:13px;font-weight:720;white-space:nowrap}
 .banner-btn:hover{background:#EDE8DC;border-color:#CEC7B8}
 .banner-btn.only-icon{width:36px;padding:0;justify-content:center}
 .banner-btn.is-off{color:var(--ink-3);opacity:.7}
+.banner-btn.is-public{background:var(--green-wash);border-color:rgba(14,107,75,.28);color:var(--green)}
 .banner-btn.is-wallet{background:var(--ink);border-color:var(--ink);color:#FFFFFF;font-weight:760}
 .banner-btn.is-wallet:hover{background:#26332D}
 .banner-btn svg{width:16px;height:16px;flex-shrink:0}
@@ -187,6 +188,7 @@ table{border-collapse:collapse;width:100%}td,th{text-align:right;border-bottom:1
 <header class="board-banner">
 <div class="banner-left"><img class="banner-art" src="/assets/xmas-trophy.webp" width="58" height="58" alt=""><div><div class="banner-eyebrow">2026 CHRISTMAS LIVE BOARD</div><b>전도4부 달란트 현황판</b></div></div>
 <div class="banner-actions">
+<button type="button" id="anonBtn" class="banner-btn" hidden>익명 끄기</button>
 <button type="button" id="snowBtn" class="banner-btn only-icon" aria-label="눈 효과 전환" title="눈 효과"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M9.5 5.2L12 7.5l2.5-2.3M9.5 18.8L12 16.5l2.5 2.3M5 10.5l2.2-.8-.6-2.3M19 13.5l-2.2.8.6 2.3M19 10.5l-2.2-.8.6-2.3M5 13.5l2.2.8-.6 2.3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <button type="button" id="soundBtn" class="banner-btn only-icon" aria-label="알림음 전환" title="알림음"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6.5 10a5.5 5.5 0 0 1 11 0c0 4.5 2 6 2 6H4.5s2-1.5 2-6Z" fill="#FFD447" fill-opacity="0.5" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 19a2 2 0 0 0 4 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
 <button type="button" id="full" class="banner-btn">전체 화면</button>
@@ -215,7 +217,7 @@ table{border-collapse:collapse;width:100%}td,th{text-align:right;border-bottom:1
 </main>
 <script>
 const $=id=>document.getElementById(id),num=n=>n.toLocaleString('ko-KR'),put=(id,v)=>$(id).textContent=v
-let period='all',detail=false,seq=0
+let period='all',detail=false,seq=0,localMask=false,anonBusy=false
 function hide(){detail=false;$('private').hidden=true;$('rows').replaceChildren();put('detail','관리자용 개인별 집계 열기')}
 const boardView=crypto.randomUUID()
 let prevBoard,prevPeriod
@@ -223,18 +225,50 @@ function syncFxButtons(){
  if($('snowBtn'))$('snowBtn').classList.toggle('is-off',!window.xmasSnow?.isOn?.())
  if($('soundBtn'))$('soundBtn').classList.toggle('is-off',!window.xmasSound?.isOn?.())
 }
+function syncAnonBtn(d){
+ const b=$('anonBtn');if(!b||!d){if(b)b.hidden=true;return}
+ b.hidden=false
+ if(d.admin){
+  b.textContent=d.publicNames?'익명 켜기':'익명 끄기'
+  b.classList.toggle('is-public',Boolean(d.publicNames))
+ }else if(d.named){
+  b.textContent=localMask?'실명 보기':'익명 보기'
+  b.classList.toggle('is-public',!localMask)
+ }else{
+  b.textContent='실명 보기'
+  b.classList.remove('is-public')
+ }
+}
 $('snowBtn').onclick=()=>{window.xmasSnow?.toggle?.();syncFxButtons()}
 $('soundBtn').onclick=()=>{window.xmasSound?.toggle?.();syncFxButtons()}
 syncFxButtons()
+$('anonBtn').onclick=async()=>{
+ if(!prevBoard||anonBusy)return
+ if(prevBoard.admin&&sessionStorage.talentKey){
+  anonBusy=true;$('anonBtn').disabled=true
+  try{
+   const next=!prevBoard.publicNames
+   const out=await(await fetch('/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({op:'boardPublic',key:sessionStorage.talentKey,token:crypto.randomUUID(),publicNames:next})})).json()
+   if(out.error){$('status').className='err';put('status',out.error);return}
+   await update()
+  }finally{anonBusy=false;$('anonBtn').disabled=false}
+ }else if(prevBoard.named){
+  localMask=!localMask
+  drawRanks(prevBoard,null,0)
+  syncAnonBtn(prevBoard)
+ }else{
+  $('status').className='';put('status','로그인하면 실명을 볼 수 있어요. (관리자는 익명 끄기 가능)')
+ }
+}
 function drawRanks(d,old,delta){
  const before=Array.from($('ranking').querySelectorAll('.place'),el=>el.getBoundingClientRect().top)
- const box=$('ranking'),pos=box.scrollTop
+ const box=$('ranking'),pos=box.scrollTop,masked=d.admin?!d.publicNames:localMask
  box.replaceChildren()
  if(!d.ranking.length){let msg=document.createElement('div');msg.className='empty';msg.textContent='첫 달란트가 지급되면 순위가 표시돼요.';box.append(msg)}
  for(const u of d.ranking){
   const line=document.createElement('div');line.className='place';line.dataset.r=u.rank;line.setAttribute('role','listitem')
   const badge=document.createElement('em'),name=document.createElement('b'),points=document.createElement('strong')
-  badge.textContent=u.rank+'위';name.textContent=u.name||'익명 부서원';points.textContent=num(u.balance)+' 달란트'
+  badge.textContent=u.rank+'위';name.textContent=(!masked&&u.name)?u.name:'익명 부서원';points.textContent=num(u.balance)+' 달란트'
   line.append(badge,name,points);box.append(line)
  }
  box.scrollTop=pos
@@ -246,17 +280,17 @@ function drawRanks(d,old,delta){
    rollTalent(lines[i].querySelector('strong'),prior?.balance||0,u.balance,' 달란트',delta>0?1900:0)
   }
  }
- put('rankNote',d.ranking.length?(d.named?'동점자는 공동 순위로 표시돼요.':'로그인하면 부서원 이름을 볼 수 있어요.'):'')
+ put('rankNote',d.ranking.length?(masked?(d.admin?'익명 모드가 켜져 있어요. 상단 "익명 끄기"로 실명을 공개할 수 있어요.':'익명 모드가 켜져 있어요.'):d.named?'동점자는 공동 순위로 표시돼요.':'로그인하면 부서원 이름을 볼 수 있어요.'):'')
  const pad=$('rankPad')
  if(pad){pad.hidden=d.ranking.length>4||!d.ranking.length;put('rankMembersBadge',num(d.members)+'명 중 '+num(d.ranking.length)+'명')}
 }
-function render(d){goalCard(d.goal);
- const old=prevBoard&&prevBoard.named===d.named?prevBoard:null
+function render(d){goalCard(d.goal);syncAnonBtn(d);
+ const old=prevBoard&&prevBoard.named===d.named&&prevBoard.publicNames===d.publicNames?prevBoard:null
  const delta=old?d.credited-old.credited:0
  const same=old&&prevPeriod===period
  const heights=Array.from($('chart').children,b=>b.style.height)
  prevBoard=d;prevPeriod=period
- if(!old||!$('ranking').querySelector('.place')||JSON.stringify(old.ranking)!==JSON.stringify(d.ranking))drawRanks(d,old,delta)
+ if(!old||old.publicNames!==d.publicNames||!$('ranking').querySelector('.place')||JSON.stringify(old.ranking)!==JSON.stringify(d.ranking))drawRanks(d,old,delta)
  if(delta>0){award('board',delta,'달란트');window.xmasSound?.chime?.('receive')}
  put('label',period==='all'?'누적 지급 달란트':'최근 '+period+'일 지급 달란트')
  put('total',num(d.total));put('count',num(d.count)+'건');put('today','오늘 +'+num(d.daily)+' 달란트')

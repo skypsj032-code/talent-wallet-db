@@ -183,44 +183,6 @@ export const CLIENT_SCRIPT = `
     });
   }
 
-  function tempPinModal(pinCode) {
-    modalRoot.innerHTML =
-      '<div class="modal-backdrop" data-modal-close="1">' +
-      '<div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">' +
-      '<img class="modal-illus" src="/assets/xmas-coin.webp" alt="" width="84" height="84">' +
-      '<h3 class="modal-title" id="modal-title">임시 비밀번호 발급 완료</h3>' +
-      '<p class="modal-sub">본인에게만 전달하세요. 발급 후 15분 동안 유효하며 기존 지급 권한은 해제됐습니다.</p>' +
-      '<div class="reset-pin-box"><small>8자리 임시 번호</small><div class="reset-pin-code" id="temp-pin-value">' + esc(pinCode) + '</div></div>' +
-      '<div class="modal-actions">' +
-      '<button type="button" class="btn btn-secondary" data-copy-pin="' + esc(pinCode) + '">번호 복사</button>' +
-      '<button type="button" class="btn btn-pine" data-modal-done="1">확인</button>' +
-      '</div></div></div>';
-
-    const close = () => {
-      document.removeEventListener('keydown', onKey);
-      modalRoot.removeEventListener('click', onClick);
-      modalRoot.innerHTML = '';
-    };
-    const onKey = (e) => {
-      if (e.key === 'Escape') close();
-    };
-    const onClick = async (e) => {
-      const cp = e.target.closest('[data-copy-pin]');
-      if (cp) {
-        try {
-          await navigator.clipboard.writeText(cp.getAttribute('data-copy-pin'));
-          note('임시 번호를 복사했어요.', 'ok');
-        } catch {
-          note('직접 복사해 주세요: ' + pinCode, 'info');
-        }
-        return;
-      }
-      if (e.target.closest('[data-modal-done]') || e.target.matches('[data-modal-close]')) close();
-    };
-    document.addEventListener('keydown', onKey);
-    modalRoot.addEventListener('click', onClick);
-  }
-
   /* =========================================================
      1. AUTH POSTER SCREENS
      ========================================================= */
@@ -232,8 +194,13 @@ export const CLIENT_SCRIPT = `
     const hint = document.getElementById('birthHint');
     const intro = document.getElementById('loginIntro');
     const btn = document.getElementById('loginSubmitBtn');
-    const title = isAdmin ? '관리자 코드' : '비밀번호';
+    const pInput = form.elements.p;
+    const title = isAdmin ? '관리자 비밀번호' : '간편 비밀번호 (숫자 4자리)';
     if (label && label.textContent !== title) label.textContent = title;
+    if (pInput) {
+      pInput.inputMode = isAdmin ? 'text' : 'numeric';
+      pInput.placeholder = isAdmin ? '관리자 비밀번호 입력' : '숫자 4자리 (첫 로그인은 생일 4자리)';
+    }
     if (hint) hint.hidden = isAdmin;
     if (intro) intro.hidden = isAdmin;
     if (btn) {
@@ -275,11 +242,11 @@ export const CLIENT_SCRIPT = `
 
     const first = page === 'setup';
     const set = page === 'activate';
-    const title = first ? '관리자 최초 설정' : set ? '새 비밀번호 설정' : '로그인';
+    const title = first ? '관리자 최초 설정' : set ? '간편 비밀번호 4자리 설정' : '로그인';
     const desc = first
       ? '관리자만 한 번 설정해 주세요. Cloudflare에 저장한 SETUP_KEY를 입력하세요.'
       : set
-        ? '다음 로그인부터 사용할 비밀번호를 정해 주세요.'
+        ? '앞으로 로그인에 쓸 숫자 4자리만 정해 주세요. (생일과 다른 숫자)'
         : '아이디에 본인 실명을 입력해 주세요.';
 
     const nm = fieldHtml({
@@ -315,14 +282,36 @@ export const CLIENT_SCRIPT = `
       ICONS.alert +
       '<span>새 비밀번호를 두 번 입력해 주세요.</span></div>';
 
+    const pinSetupFields =
+      '<input type="hidden" name="confirm" value="' + esc(pending.name) + '">' +
+      fieldHtml({
+        name: 'p',
+        label: '새 간편 비밀번호 · 숫자 4자리',
+        type: 'password',
+        isPw: true,
+        hint: '생일 제외',
+        extra: 'inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password" placeholder="숫자 4자리 입력"'
+      }) +
+      fieldHtml({
+        name: 'repeat',
+        label: '4자리 다시 입력',
+        type: 'password',
+        isPw: true,
+        extra: 'inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password" placeholder="같은 숫자 4자리 입력"'
+      }) +
+      '<label class="check-row"><input type="checkbox" id="showBoth"><span>4자리 번호 두 칸 보기</span></label>' +
+      '<div class="status-note" id="match" role="status">' +
+      ICONS.alert +
+      '<span>사용할 숫자 4자리를 두 번 입력해 주세요.</span></div>';
+
     const stepTrack = set
-      ? '<div class="step-track"><span class="step-chip is-done">✓ 본인 확인</span><span class="step-dots" aria-hidden="true"></span><span class="step-chip is-active">2. 비밀번호 설정</span></div>' +
+      ? '<div class="step-track"><span class="step-chip is-done">✓ 본인 확인</span><span class="step-dots" aria-hidden="true"></span><span class="step-chip is-active">2. 간편 번호 설정</span></div>' +
         '<div class="identity-banner">' + ICONS.check + '<span><strong>' + esc(pending.name) + '</strong>님 본인이 맞으신가요?</span></div>'
       : '';
 
     let fields = '';
     if (set) {
-      fields = twice;
+      fields = pinSetupFields;
     } else if (first) {
       fields =
         nm +
@@ -343,19 +332,19 @@ export const CLIENT_SCRIPT = `
         }) +
         fieldHtml({
           name: 'p',
-          label: '비밀번호',
+          label: '간편 비밀번호 (숫자 4자리)',
           labelId: 'credentialLabel',
           type: 'password',
           isPw: true,
-          extra: 'autocomplete="current-password" aria-describedby="birthHint" placeholder="비밀번호 또는 첫 로그인 생일 4자리"'
+          extra: 'inputmode="numeric" autocomplete="current-password" aria-describedby="birthHint" placeholder="숫자 4자리 (첫 로그인은 생일 4자리)"'
         }) +
         '<div class="auth-hint-box" id="birthHint">' +
         '첫 로그인은 <b>생일 4자리</b>로 시작해요. (예: 2월 21일 → <b>0221</b>)<br>' +
-        '비밀번호 초기화 후에는 <b>임시 번호 8자리</b>를 입력하세요.' +
+        '이후엔 직접 정한 <b>숫자 4자리</b>로 바로 로그인해요.' +
         '</div>';
     }
 
-    const submitLabel = first ? '관리자 계정 만들기' : set ? '비밀번호 설정 후 로그인' : '내 지갑 열기';
+    const submitLabel = first ? '관리자 계정 만들기' : set ? '4자리 비밀번호로 시작하기' : '내 지갑 열기';
 
     root.innerHTML =
       '<div class="auth-card">' +
@@ -655,9 +644,16 @@ export const CLIENT_SCRIPT = `
       '<hr class="form-divider">' +
       '<form id="reset">' +
       '<div class="field"><label class="field-label" for="reset-id"><span>비밀번호 초기화 대상</span></label><select id="reset-id" class="select" name="id" required><option value="">선택</option>' + opts + '</select></div>' +
-      '<button class="btn btn-berry">비밀번호 초기화</button>' +
+      '<div class="field">' +
+      '<label class="field-label" for="reset-pin"><span>생일 4자리 (선택)</span><span class="field-hint">월일 4자리</span></label>' +
+      '<div class="input-wrap">' +
+      '<input id="reset-pin" class="input has-toggle" name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="등록된 생일 유지 시 비워두기" autocomplete="off">' +
+      '<button type="button" class="pw-toggle" data-toggle-pw aria-label="비밀번호 보기">' + ICONS.eye + '</button>' +
+      '</div></div>' +
+      '<p class="panel-sub" id="reset-pin-hint" style="margin:-6px 0 12px">생일이 등록된 부서원은 비워두고 바로 초기화할 수 있어요.</p>' +
+      '<button class="btn btn-berry">생일 4자리 로그인으로 초기화</button>' +
       '</form>' +
-      '<p class="panel-sub" style="margin-top:10px;margin-bottom:0">모든 기기에서 로그아웃되고 지급 권한이 해제돼요. 발급된 8자리 번호는 15분 동안 유효해요.</p>' +
+      '<p class="panel-sub" style="margin-top:10px;margin-bottom:0">초기화하면 모든 기기에서 로그아웃되고 지급 권한이 해제되며, 본인 생일 4자리로 다시 로그인할 수 있어요.</p>' +
       '</section>'
     );
   }
@@ -676,6 +672,18 @@ export const CLIENT_SCRIPT = `
           '<button class="btn btn-pine">목표 저장</button>' +
           '</form>' +
           '<p class="panel-sub" style="margin-top:10px;margin-bottom:0">매월 1일 한국 시간 기준으로 집계가 다시 시작돼요. 0으로 설정하면 숨겨요.</p>'
+      ) +
+      drawer(
+        'boardAnon',
+        ICONS.board,
+        '현황판 실명 공개',
+        d.publicNames ? '익명 끄기 (실명 공개)' : '익명 켜짐',
+        '<p class="panel-sub" style="margin-top:0">로그아웃 상태나 외부 화면에서 /board 현황판을 열 때 부서원 실명을 표시할지 설정해요.</p>' +
+          '<button type="button" class="btn ' + (d.publicNames ? 'btn-berry' : 'btn-pine') + '" data-op="boardPublic">' +
+          ICONS.board +
+          '<span>' +
+          (d.publicNames ? '익명 켜기 (비로그인 가리기)' : '익명 끄기 (현황판 실명 공개)') +
+          '</span></button>'
       ) +
       drawer('preset', ICONS.gift, '지급 사유 관리', d.presets.length + '개', catalogForm(d, 'preset')) +
       drawer('item', ICONS.trophy, '상품 관리', d.items.length + '개', catalogForm(d, 'item')) +
@@ -802,7 +810,7 @@ export const CLIENT_SCRIPT = `
     const nav = renderNavChrome(d, items, currentTab);
     const opts = [...d.users]
       .sort((a, b) => a.name.localeCompare(b.name, 'ko'))
-      .map((x) => '<option value="' + esc(x.id) + '">' + esc(x.name) + '</option>')
+      .map((x) => '<option value="' + esc(x.id) + '" data-has-birth="' + (x.hasBirth ? '1' : '0') + '">' + esc(x.name) + '</option>')
       .join('');
 
     let headerBlock = '';
@@ -906,10 +914,6 @@ export const CLIENT_SCRIPT = `
       if (typeof data.name === 'string') data.name = data.name.trim();
       if (typeof data.unit === 'string') data.unit = data.unit.trim();
       if (op === 'login') data.role = data.name === 'admin' ? 'admin' : 'member';
-      if (op === 'login' && data.role === 'member' && /^(?:[0-9]{4}|[0-9]{8})$/.test(data.p)) {
-        op = 'verify';
-        data = { name: data.name, pin: data.p };
-      }
       if (op === 'activate') Object.assign(data, pending);
       if (['activate', 'setup'].includes(op)) {
         if (data.name !== (data.confirm || '').trim()) {
@@ -939,21 +943,16 @@ export const CLIENT_SCRIPT = `
             '<p style="margin-bottom:16px">' + esc(d.error) + '</p>' +
             '<button type="button" class="btn btn-ink" data-action="retry-view">다시 시도</button></div>';
         }
-        return note(
-          op === 'verify' && d.error.startsWith('등록된 실명')
-            ? '실명과 생일을 확인해 주세요. 이미 가입했다면 설정한 비밀번호를 입력해 주세요.'
-            : d.error,
-          'error'
-        );
+        return note(d.error, 'error');
       }
 
-      const temporaryPin = d.temporary;
-      delete d.temporary;
+      const resetDone = d.resetDone;
+      delete d.resetDone;
       const sent = d.sent;
       delete d.sent;
 
       if (d.verified) {
-        pending = { name: data.name, pin: data.pin };
+        pending = { name: data.name, pin: data.p ?? data.pin };
         return screen('activate');
       }
 
@@ -986,7 +985,7 @@ export const CLIENT_SCRIPT = `
       const welcome = !previous || returning || batch?.count > 1;
       returning = false;
 
-      if (!gain && !temporaryPin && last && op === 'view' && JSON.stringify(last) === JSON.stringify(d)) {
+      if (!gain && !resetDone && last && op === 'view' && JSON.stringify(last) === JSON.stringify(d)) {
         return;
       }
 
@@ -1003,6 +1002,7 @@ export const CLIENT_SCRIPT = `
         previous.title === d.title &&
         previous.staff === d.staff &&
         previous.canGive === d.canGive &&
+        previous.publicNames === d.publicNames &&
         op === 'view' &&
         (d.admin || formBusy) &&
         !gain &&
@@ -1025,9 +1025,9 @@ export const CLIENT_SCRIPT = `
 
       renderMain(d, { op, previous, before, gain });
 
-      if (temporaryPin) tempPinModal(temporaryPin);
-
-      if (op === 'give' && sent) {
+      if (resetDone) {
+        note(resetDone + '님 비밀번호를 초기화했어요. 본인 생일 4자리로 다시 로그인할 수 있어요.', 'ok');
+      } else if (op === 'give' && sent) {
         if (typeof award === 'function') {
           award('send', data.n * sent, d.unit, '지급 완료', sent + '명에게 각 ' + data.n + '개씩 선물했어요');
         }
@@ -1050,6 +1050,8 @@ export const CLIENT_SCRIPT = `
       } else if (!d.admin && previous && previous.bal !== d.bal) {
         const balEl = document.getElementById('hero-bal');
         if (typeof rollTalent === 'function') rollTalent(balEl, previous.bal, d.bal, '', 0);
+      } else if (op === 'boardPublic') {
+        note(d.publicNames ? '현황판 익명 모드를 껐어요. (실명 공개)' : '현황판 익명 모드를 켰어요.', 'ok');
       } else if (['add', 'settings', 'role', 'preset', 'item', 'goal', 'redeem', 'void', 'fulfill', 'refund', 'remove'].includes(op)) {
         note('저장했어요.', 'ok');
         if (op === 'redeem') window.xmasSound?.chime?.('ok');
@@ -1079,26 +1081,54 @@ export const CLIENT_SCRIPT = `
     if (!f || !['activate', 'setup'].includes(formId)) return true;
     const a = f.elements.p.value;
     const b = f.elements.repeat.value;
-    const ok = a.length >= 10 && a.length <= 128 && a === b;
     const out = f.querySelector('#match');
-    const spaces = (s) => s.trim() !== s;
-    const msg =
-      !a && !b
-        ? '새 비밀번호를 두 번 입력해 주세요.'
-        : !b
-          ? '확인 칸에도 입력해 주세요.'
-          : a !== b
-            ? spaces(a) || spaces(b)
-              ? '앞뒤 공백을 확인해 주세요.'
-              : a.toLowerCase() === b.toLowerCase()
-                ? '대소문자가 달라요.'
-                : '두 비밀번호가 달라요. 두 칸 보기를 눌러 확인하세요.'
-            : ok
-              ? '두 비밀번호가 일치해요.'
-              : '두 칸은 같아요. 새 비밀번호를 10~128자로 입력하세요.';
-    const text = '새 비밀번호 ' + Array.from(a).length + '자 · 확인 ' + Array.from(b).length + '자 — ' + msg;
+    let ok = false;
+    let hasErr = false;
+    let text = '';
+
+    if (formId === 'activate') {
+      const validPin = /^[0-9]{4}$/.test(a);
+      const sameAsBirth = Boolean(validPin && pending.pin && a === pending.pin);
+      ok = validPin && !sameAsBirth && a === b;
+      hasErr = Boolean(!/^[0-9]*$/.test(a) || !/^[0-9]*$/.test(b) || sameAsBirth || (validPin && b && a !== b));
+      const msg =
+        !a && !b
+          ? '사용할 숫자 4자리를 두 번 입력해 주세요.'
+          : !/^[0-9]*$/.test(a) || !/^[0-9]*$/.test(b)
+            ? '숫자만 4자리 입력해 주세요.'
+            : !validPin
+              ? '숫자 4자리를 모두 입력해 주세요.'
+              : sameAsBirth
+                ? '생일 4자리와 다른 숫자로 정해 주세요.'
+                : !b
+                  ? '확인 칸에도 4자리를 입력해 주세요.'
+                  : a !== b
+                    ? '두 번호가 달라요. 두 칸 보기를 눌러 확인하세요.'
+                    : '사용할 수 있는 4자리 번호예요.';
+      text = '새 번호 ' + Array.from(a).length + '/4자리 · 확인 ' + Array.from(b).length + '/4자리 — ' + msg;
+    } else {
+      ok = a.length >= 10 && a.length <= 128 && a === b;
+      hasErr = Boolean(a && b);
+      const spaces = (s) => s.trim() !== s;
+      const msg =
+        !a && !b
+          ? '새 비밀번호를 두 번 입력해 주세요.'
+          : !b
+            ? '확인 칸에도 입력해 주세요.'
+            : a !== b
+              ? spaces(a) || spaces(b)
+                ? '앞뒤 공백을 확인해 주세요.'
+                : a.toLowerCase() === b.toLowerCase()
+                  ? '대소문자가 달라요.'
+                  : '두 비밀번호가 달라요. 두 칸 보기를 눌러 확인하세요.'
+              : ok
+                ? '두 비밀번호가 일치해요.'
+                : '두 칸은 같아요. 새 비밀번호를 10~128자로 입력하세요.';
+      text = '새 비밀번호 ' + Array.from(a).length + '자 · 확인 ' + Array.from(b).length + '자 — ' + msg;
+    }
+
     if (out) {
-      out.className = 'status-note' + (ok ? ' is-ok' : a && b ? ' is-err' : '');
+      out.className = 'status-note' + (ok ? ' is-ok' : hasErr ? ' is-err' : '');
       out.innerHTML = (ok ? ICONS.check : ICONS.alert) + '<span>' + esc(text) + '</span>';
     }
     const submitBtn = f.querySelector('button:not([type]), button[type="submit"]');
@@ -1230,6 +1260,22 @@ export const CLIENT_SCRIPT = `
 
   document.addEventListener('change', async (e) => {
     const t = e.target;
+    if (t.id === 'reset-id') {
+      const opt = t.selectedOptions?.[0];
+      const noBirth = Boolean(opt && opt.value && opt.dataset.hasBirth === '0');
+      const resetPin = document.getElementById('reset-pin');
+      const resetHint = document.getElementById('reset-pin-hint');
+      if (resetPin) {
+        resetPin.required = noBirth;
+        resetPin.placeholder = noBirth ? '기존 계정: 생일 4자리 입력 필수' : '등록된 생일 유지 시 비워두기';
+      }
+      if (resetHint) {
+        resetHint.textContent = noBirth
+          ? '이 계정은 생일 정보가 없어 초기화할 때 생일 4자리를 함께 입력해야 해요.'
+          : '생일이 등록된 부서원은 비워두고 바로 초기화할 수 있어요.';
+      }
+      return;
+    }
     if (t.id === 'showBoth' && t.form) {
       for (const name of ['p', 'repeat']) t.form.elements[name].type = t.checked ? 'text' : 'password';
       return;
@@ -1405,6 +1451,21 @@ export const CLIENT_SCRIPT = `
       return;
     }
 
+    if (op === 'boardPublic' && last) {
+      const next = !last.publicNames;
+      const ok = await confirmModal({
+        title: next ? '현황판 익명 끄기' : '현황판 익명 켜기',
+        subtitle: next
+          ? '로그인하지 않은 사람에게도 /board 현황판에서 부서원 실명이 보여요. 계속할까요?'
+          : '/board 현황판에서 비로그인 방문자에게 부서원 이름을 익명으로 가릴까요?',
+        illus: '/assets/xmas-coin.webp',
+        confirmLabel: next ? '실명 공개로 전환' : '익명으로 가리기',
+        confirmClass: next ? 'btn-berry' : 'btn-pine'
+      });
+      if (ok) await call('boardPublic', { publicNames: next });
+      return;
+    }
+
     const ok = await confirmModal({
       title: b.textContent + ' 확인',
       subtitle: b.textContent + ' 처리할까요?',
@@ -1424,6 +1485,7 @@ export const CLIENT_SCRIPT = `
     const op = f.getAttribute('id');
     const v = Object.fromEntries(new FormData(f));
     if (v.n !== undefined && v.n !== '') v.n = Number(v.n);
+    if (op === 'reset' && !v.pin) delete v.pin;
 
     if (op === 'give') {
       const people = chosen();
@@ -1452,7 +1514,10 @@ export const CLIENT_SCRIPT = `
       const targetName = f.elements.id.selectedOptions?.[0]?.textContent || '';
       const ok = await confirmModal({
         title: op === 'role' ? '권한 변경' : '비밀번호 초기화',
-        subtitle: targetName + '님의 ' + (op === 'role' ? '권한을 변경할까요?' : '비밀번호를 초기화하고 모든 세션과 지급 권한을 해제할까요?'),
+        subtitle:
+          op === 'role'
+            ? targetName + '님의 권한을 변경할까요?'
+            : targetName + '님의 비밀번호를 초기화할까요? 모든 기기에서 로그아웃되고 본인 생일 4자리로 다시 로그인할 수 있어요.',
         illus: '/assets/xmas-coin.webp',
         confirmLabel: op === 'role' ? '권한 변경' : '초기화',
         confirmClass: op === 'reset' ? 'btn-berry' : 'btn-pine'

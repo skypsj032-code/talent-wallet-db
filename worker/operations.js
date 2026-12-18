@@ -1,9 +1,10 @@
-export const actions=['give','void','reset','role','goal','preset','item','remove','redeem','fulfill','refund']
+export const actions=['give','void','reset','role','goal','preset','item','remove','redeem','fulfill','refund','boardPublic']
 const defaults=[['주일예배 참석',5],['부모임 참석',5],['성경 읽기',3],['기도회 참석',5],['노방전도 참여',10],['새가족 초청',20],['특별 미션',10]].map(([label,n],i)=>({label,n,id:'p'+i}))
 export const month=t=>new Date(t+32400000).toISOString().slice(0,7)
 export const ref=(x,i,d)=>x.ref||'old-'+(d.logs.length-i)
 const staff=['부장','조장','헬퍼']
 export const canGive=u=>u.id==='admin'||staff.includes(u.staff)
+const validDay=x=>{let m=+x.slice(0,2),day=+x.slice(2);return m>=1&&m<=12&&day>0&&day<=new Date(Date.UTC(2000,m,0)).getUTCDate()}
 export function stats(d,now=Date.now()){
  const current=month(now),totals=new Map(),months=new Map()
  let total=0
@@ -28,7 +29,7 @@ export function extras(d,me){
  orders:(d.orders||[]).filter(x=>admin||x.user===me.id),audit:admin?(d.audit||[]).slice(0,30):[]}
 }
 export async function operate(d,me,input,hash){
- const {op,id,n,msg,ids,role,token}=input,admin=me.id==='admin',now=Date.now()
+ const {op,id,n,msg,ids,role,token,pin}=input,admin=me.id==='admin',now=Date.now()
  const str=(s,max=48)=>typeof s==='string'&&s.trim()&&s.length<=max
  const num=n=>Number.isInteger(n)&&n>0&&n<=99999
  const reject=error=>({error})
@@ -37,7 +38,7 @@ export async function operate(d,me,input,hash){
  if(!admin&&op!=='redeem'&&!(op==='give'&&canGive(me)))return reject('이 작업을 할 권한이 없어요.')
  if(!str(token,64)||!/^[a-f0-9-]{36}$/.test(token))return reject('화면을 새로고침하고 다시 시도하세요.')
  if(d.logs.some(x=>x.token===token)||d.orders?.some(x=>x.token===token)||d.audit?.some(x=>x.token===token))return reject('이미 처리된 요청이에요. 내역을 확인하세요.')
- let note='',temporary
+ let note='',resetDone
  if(op==='give'){
  const list=ids??[id]
  if(!Array.isArray(list)||!list.length||list.length>150||new Set(list).size!==list.length||!num(n)||typeof msg!=='string'||msg.length>120)return reject('받는 사람과 수량을 확인해 주세요.')
@@ -57,11 +58,19 @@ export async function operate(d,me,input,hash){
  target.staff=role;note=target.name+' 권한 변경 · '+(role||'부서원')
  }else if(op==='reset'){
  if(!target)return reject('부서원을 선택하세요.')
- temporary=String(crypto.getRandomValues(new Uint32Array(1))[0]%100000000).padStart(8,'0')
- target.salt=crypto.randomUUID();target.birthHash=await hash(temporary,target.salt);target.resetUntil=now+900000
- delete target.h;delete target.staff
+ if(typeof pin==='string'&&pin.trim()){
+  const cleanPin=pin.trim()
+  if(!/^\d{4}$/.test(cleanPin)||!validDay(cleanPin))return reject('생일을 0221처럼 4자리 숫자로 입력해 주세요.')
+  target.birthSalt=crypto.randomUUID();target.birthHash=await hash(cleanPin,target.birthSalt)
+ }else if(!target.birthHash){
+  return reject('기존 가입 계정은 생일 4자리를 함께 입력해 주세요.')
+ }else{
+  target.birthSalt=target.birthSalt||target.salt
+ }
+ delete target.h;delete target.resetUntil;delete target.staff
  for(const k of Object.keys(d.sid))if(d.sid[k].id===id)delete d.sid[k]
- note=target.name+' 비밀번호 초기화 및 지급 권한 해제'
+ resetDone=target.name
+ note=target.name+' 비밀번호 초기화 (생일 4자리로 재설정)'
  }else if(op==='goal'){
  if(!Number.isInteger(n)||n<0||n>9999999||typeof msg!=='string'||msg.length>60)return reject('월 목표와 보상을 확인하세요.')
  d.goal={target:n,label:msg};note='매월 공동 목표 '+n
@@ -87,7 +96,10 @@ export async function operate(d,me,input,hash){
  if(!x||x.state!=='신청')return reject('이미 처리된 신청이에요.')
  if(op==='refund')d.users.find(u=>u.id===x.user).bal+=x.n
  x.state=op==='refund'?'환불':'전달 완료';x.done=now;note=x.name+' · '+x.label+' '+x.state
+ }else if(op==='boardPublic'){
+ d.publicNames=Boolean(input.publicNames)
+ note='현황판 익명 모드 '+(d.publicNames?'끄기 (실명 공개)':'켜기 (비로그인 익명)')
  }else return reject('지원하지 않는 작업이에요.')
  ;(d.audit??=[]).unshift({note,actor,t:now,token})
- return {temporary}
+ return {resetDone}
 }
