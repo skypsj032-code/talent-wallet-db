@@ -121,11 +121,11 @@ function drawRanks(d,old,delta){
  }
  box.scrollTop=pos
  const lines=Array.from(box.querySelectorAll('.place'))
- if(old&&delta>0){
-  moveRanks(lines,before,old.ranking,d.ranking,null,1900)
+ if(old){
+  moveRanks(lines,before,old.ranking,d.ranking,null,delta>0?1900:0)
   for(const [i,u] of d.ranking.entries()){
    const prior=old.ranking.find(x=>(x.name||x.track)===(u.name||u.track))
-   if(u.balance>(prior?.balance||0)&&!still())rise(lines[i].querySelector('strong'),prior?.balance||0,u.balance,'',' 달란트')
+   rollTalent(lines[i].querySelector('strong'),prior?.balance||0,u.balance,' 달란트',delta>0?1900:0)
   }
  }
  put('rankNote',d.ranking.length?(d.named?'동점자는 공동 순위로 표시돼요.':'로그인하면 부서원 이름을 볼 수 있어요.'):'')
@@ -144,9 +144,10 @@ function render(d){
  put('average','건당 평균 '+(d.count?num(Math.round(d.total/d.count*10)/10):'0')+' 달란트')
  put('received',num(d.received)+'명');let ratio=d.members?Math.round(d.received*100/d.members):0
  $('meter').value=ratio;put('members','등록 '+num(d.members)+'명 중 '+ratio+'%')
- if(same&&delta>0){
-  for(const [key,suffix] of [['total',''],['count','건'],['received','명']])if(d[key]>old[key])rise($(key),old[key],d[key],'',suffix)
-  if(d.daily>old.daily)rise($('today'),old.daily,d.daily,'오늘 +',' 달란트')
+ if(same&&(d.total!==old.total||d.daily!==old.daily||d.count!==old.count||d.received!==old.received)){
+  rollTalent($('total'),old.total,d.total,'',delta>0?1900:0)
+  for(const [key,suffix] of [['count','건'],['received','명']])if(d[key]!==old[key])rise($(key),old[key],d[key],'',suffix)
+  if(d.daily!==old.daily)rise($('today'),old.daily,d.daily,'오늘 +',' 달란트')
   if(!still())$('total').parentElement.animate([{transform:'scale(1)'},{transform:'scale(1.035)',filter:'brightness(1.35)'},{transform:'scale(1)',filter:'brightness(1)'}],1000)
  }
  const long=d.trend.length>7,max=Math.max(1,...d.trend.map(x=>x[1]))
