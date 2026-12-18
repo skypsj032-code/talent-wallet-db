@@ -12,30 +12,30 @@ export const CLIENT_SCRIPT = `
       .replaceAll('"', '&quot;')
       .replaceAll("'", '&#39;');
 
-  /* Two-tone hand-drawn Christmas sketch SVG icons (explicit width & height) */
+  /* Expressive duotone Risograph ink & wash SVG icons (explicit width & height) */
   const ICONS = {
-    starCoin: '<svg width="34" height="34" viewBox="0 0 64 64" fill="none" aria-hidden="true"><circle cx="32" cy="32" r="25" fill="#FFD15C" stroke="#17201C" stroke-width="2.5"/><circle cx="32" cy="32" r="19.5" stroke="#0F5E43" stroke-width="1.5" stroke-dasharray="3 3"/><path d="M32 14l3.5 12.6L48 32l-12.5 3.6L32 49l-3.5-13.4L16 32l12.5-5.4z" fill="#FFFDF6" stroke="#17201C" stroke-width="2.1" stroke-linejoin="round"/></svg>',
-    gift: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2.2" fill="#FDECEC" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="7" width="18" height="3.8" rx="1.3" fill="#D6333B" fill-opacity="0.22" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 7c-1.5-2.6-4.4-3.2-4.6-1.5-.2 1.3 2 1.6 4.6 1.5Zm0 0c1.5-2.6 4.4-3.2 4.6-1.5.2 1.3-2 1.6-4.6 1.5Z" fill="#FFD15C" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
-    tree: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l4.5 6h-2.2l3.8 5.2h-2.4l3.3 4.8H5l3.3-4.8H5.9L9.7 9H7.5L12 3Z" fill="#0F5E43" fill-opacity="0.22" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 19v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
-    crown: '<svg width="24" height="20" viewBox="0 0 28 24" fill="none" aria-hidden="true"><path d="M3 18.5L5.2 7.5l5.4 5.2L14 5.2l3.4 7.5 5.4-5.2L25 18.5H3Z" fill="#FFD15C" stroke="#17201C" stroke-width="2" stroke-linejoin="round"/><circle cx="14" cy="4.2" r="1.7" fill="#D6333B" stroke="#17201C" stroke-width="1.3"/></svg>',
+    gift: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2.2" fill="#E0353B" fill-opacity="0.14" stroke="currentColor" stroke-width="1.85"/><rect x="3" y="7" width="18" height="3.8" rx="1.2" fill="#FFD447" fill-opacity="0.4" stroke="currentColor" stroke-width="1.85"/><path d="M12 7v13" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/><path d="M12 7c-1.5-2.6-4.4-3.2-4.6-1.5-.2 1.3 2 1.6 4.6 1.5Zm0 0c1.5-2.6 4.4-3.2 4.6-1.5.2 1.3-2 1.6-4.6 1.5Z" fill="#FFD447" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/></svg>',
+    tree: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l4.5 6h-2.2l3.8 5.2h-2.4l3.3 4.8H5l3.3-4.8H5.9L9.7 9H7.5L12 3Z" fill="#0E6B4B" fill-opacity="0.2" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"/><path d="M12 19v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    crown: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3.5 17.5L5.5 8l4.5 4.2L12 6l2 6.2L18.5 8l2 9.5h-17Z" fill="#FFD447" fill-opacity="0.55" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
     snowflake: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M9.5 5.2L12 7.5l2.5-2.3M9.5 18.8L12 16.5l2.5 2.3M5 10.5l2.2-.8-.6-2.3M19 13.5l-2.2.8.6 2.3M19 10.5l-2.2-.8.6-2.3M5 13.5l2.2.8-.6 2.3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    bellOn: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6.5 10a5.5 5.5 0 0 1 11 0c0 4.5 2 6 2 6H4.5s2-1.5 2-6Z" fill="#FFD15C" fill-opacity="0.45" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 19a2 2 0 0 0 4 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    bellOn: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6.5 10a5.5 5.5 0 0 1 11 0c0 4.5 2 6 2 6H4.5s2-1.5 2-6Z" fill="#FFD447" fill-opacity="0.5" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 19a2 2 0 0 0 4 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
     bellOff: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6.5 10a5.5 5.5 0 0 1 11 0c0 4.5 2 6 2 6H4.5s2-1.5 2-6Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M4 4l16 16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
-    send: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 4L3.5 11.2l6.2 2.8L18 8.2l-5.8 7.5 3.6 4.6L21 4Z" fill="#FFD15C" fill-opacity="0.4" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"/></svg>',
-    trophy: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 5h10v5.5a5 5 0 0 1-10 0V5Z" fill="#FFD15C" fill-opacity="0.45" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"/><path d="M7 7H4.5a2 2 0 0 0-1.9 2.3c.3 1.7 1.7 2.7 4.4 2.7M17 7h2.5a2 2 0 0 1 1.9 2.3c-.3 1.7-1.7 2.7-4.4 2.7" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><path d="M12 15.5V19M8 20h8" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/></svg>',
-    users: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="9.5" cy="8.5" r="3.4" fill="#0F5E43" fill-opacity="0.16" stroke="currentColor" stroke-width="1.85"/><path d="M3.5 19.5c.6-3.2 2.9-5 6-5s5.4 1.8 6 5" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/><circle cx="16.8" cy="9.5" r="2.5" stroke="currentColor" stroke-width="1.7"/><path d="M17.5 14.8c1.9.4 3.2 1.8 3.6 4.2" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>',
-    sliders: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M4 17h16" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/><circle cx="9" cy="7" r="2.7" fill="#FFD15C" stroke="currentColor" stroke-width="1.8"/><circle cx="15.5" cy="17" r="2.7" fill="#0F5E43" fill-opacity="0.25" stroke="currentColor" stroke-width="1.8"/></svg>',
+    send: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 4L3.5 11.2l6.2 2.8L18 8.2l-5.8 7.5 3.6 4.6L21 4Z" fill="#FFD447" fill-opacity="0.45" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"/></svg>',
+    trophy: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 5h10v5.5a5 5 0 0 1-10 0V5Z" fill="#FFD447" fill-opacity="0.5" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"/><path d="M7 7H4.5a2 2 0 0 0-1.9 2.3c.3 1.7 1.7 2.7 4.4 2.7M17 7h2.5a2 2 0 0 1 1.9 2.3c-.3 1.7-1.7 2.7-4.4 2.7" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><path d="M12 15.5V19M8 20h8" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/></svg>',
+    users: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="9.5" cy="8.5" r="3.4" fill="#2254C5" fill-opacity="0.16" stroke="currentColor" stroke-width="1.85"/><path d="M3.5 19.5c.6-3.2 2.9-5 6-5s5.4 1.8 6 5" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/><circle cx="16.8" cy="9.5" r="2.5" stroke="currentColor" stroke-width="1.7"/><path d="M17.5 14.8c1.9.4 3.2 1.8 3.6 4.2" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>',
+    sliders: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M4 17h16" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/><circle cx="9" cy="7" r="2.7" fill="#FFD447" stroke="currentColor" stroke-width="1.8"/><circle cx="15.5" cy="17" r="2.7" fill="#2254C5" fill-opacity="0.28" stroke="currentColor" stroke-width="1.8"/></svg>',
     search: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.5" stroke="currentColor" stroke-width="1.85"/><path d="M15.8 15.8L20.5 20.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
     eye: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/></svg>',
     eyeOff: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 12s3.5-5.5 9-5.5 9 5.5 9 5.5-3.5 5.5-9 5.5S3 12 3 12Z" stroke="currentColor" stroke-width="1.8"/><path d="M4 4l16 16" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/></svg>',
     logout: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M10 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M15.5 8l4 4-4 4M9.5 12h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     upload: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 16v2.5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V16" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/><path d="M12 15V4.5M8 8.5L12 4l4 4.5" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    check: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#0F5E43" fill-opacity="0.14" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 12.4l2.4 2.5 5-5.3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    alert: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#FFD15C" fill-opacity="0.35" stroke="currentColor" stroke-width="1.8"/><path d="M12 8v4.5M12 16v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
-    sparkles: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M11 3l1.7 5.3L18 10l-5.3 1.7L11 17l-1.7-5.3L4 10l5.3-1.7L11 3Z" fill="#FFD15C" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z" fill="#D6333B" fill-opacity="0.4" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>',
-    shield: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.5l7 2.8v5.5c0 4.8-3 7.8-7 9.2-4-1.4-7-4.4-7-9.2V6.3l7-2.8Z" fill="#0F5E43" fill-opacity="0.14" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.5 12l1.8 1.8 3.6-3.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    check: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#0E6B4B" fill-opacity="0.14" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 12.4l2.4 2.5 5-5.3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    alert: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#FFD447" fill-opacity="0.4" stroke="currentColor" stroke-width="1.8"/><path d="M12 8v4.5M12 16v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    sparkles: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M11 3l1.7 5.3L18 10l-5.3 1.7L11 17l-1.7-5.3L4 10l5.3-1.7L11 3Z" fill="#FFD447" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z" fill="#E0353B" fill-opacity="0.45" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>',
+    shield: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.5l7 2.8v5.5c0 4.8-3 7.8-7 9.2-4-1.4-7-4.4-7-9.2V6.3l7-2.8Z" fill="#2254C5" fill-opacity="0.14" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.5 12l1.8 1.8 3.6-3.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     board: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M7.5 13v-2M12 13V8.5M16.5 13v-3.5M8 20h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
-    download: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 16v2.5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V16" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/><path d="M12 4v11M8 11.5l4 4 4-4" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    download: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 16v2.5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V16" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/><path d="M12 4v11M8 11.5l4 4 4-4" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    chev: '<svg class="drawer-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
   };
 
   let last = null;
@@ -46,12 +46,9 @@ export const CLIENT_SCRIPT = `
   let pending = {};
   let limit = 100;
   let currentTab = '';
+  const openDrawers = new Set(['goal']);
 
   const QUICK_AMOUNTS = [1, 5, 10, 20];
-
-  function garland() {
-    return typeof window.xmasGarlandHtml === 'function' ? window.xmasGarlandHtml() : '';
-  }
 
   function snowActive() {
     return typeof window.xmasSnow?.isOn === 'function' ? window.xmasSnow.isOn() : true;
@@ -132,7 +129,7 @@ export const CLIENT_SCRIPT = `
       modalRoot.innerHTML =
         '<div class="modal-backdrop" data-modal-close="1">' +
         '<div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">' +
-        '<img class="modal-illus" src="' + esc(illus) + '" alt="" width="64" height="64">' +
+        '<img class="modal-illus" src="' + esc(illus) + '" alt="" width="84" height="84">' +
         '<h3 class="modal-title" id="modal-title">' + esc(title) + '</h3>' +
         (subtitle ? '<p class="modal-sub">' + esc(subtitle) + '</p>' : '') +
         (rowsHtml ? '<div class="modal-summary">' + rowsHtml + '</div>' : '') +
@@ -190,7 +187,7 @@ export const CLIENT_SCRIPT = `
     modalRoot.innerHTML =
       '<div class="modal-backdrop" data-modal-close="1">' +
       '<div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">' +
-      '<img class="modal-illus" src="/assets/xmas-coin.webp" alt="" width="64" height="64">' +
+      '<img class="modal-illus" src="/assets/xmas-coin.webp" alt="" width="84" height="84">' +
       '<h3 class="modal-title" id="modal-title">임시 비밀번호 발급 완료</h3>' +
       '<p class="modal-sub">본인에게만 전달하세요. 발급 후 15분 동안 유효하며 기존 지급 권한은 해제됐습니다.</p>' +
       '<div class="reset-pin-box"><small>8자리 임시 번호</small><div class="reset-pin-code" id="temp-pin-value">' + esc(pinCode) + '</div></div>' +
@@ -225,7 +222,7 @@ export const CLIENT_SCRIPT = `
   }
 
   /* =========================================================
-     1. AUTH SCREENS (UNIFIED LOGIN + RESET PIN + SETUP + ACTIVATE)
+     1. AUTH POSTER SCREENS
      ========================================================= */
   function syncLogin() {
     const form = document.getElementById('login');
@@ -240,7 +237,7 @@ export const CLIENT_SCRIPT = `
     if (hint) hint.hidden = isAdmin;
     if (intro) intro.hidden = isAdmin;
     if (btn) {
-      btn.className = isAdmin ? 'btn btn-berry' : 'btn btn-pine';
+      btn.className = isAdmin ? 'btn btn-berry' : 'btn btn-ink';
       btn.textContent = isAdmin ? '관리자 로그인' : '내 지갑 열기';
     }
   }
@@ -249,15 +246,12 @@ export const CLIENT_SCRIPT = `
     if (page !== 'activate') pending = {};
     root.className = 'app-shell is-auth';
 
-    const hero =
-      '<div class="auth-hero">' +
-      garland() +
-      '<div class="auth-hero-copy">' +
-      '<div class="hero-eyebrow">전도4부 · 성탄절 에디션</div>' +
+    const posterHeader =
+      '<div class="auth-stage">' +
+      '<img class="auth-art" src="/assets/xmas-coin.webp" alt="" width="132" height="132">' +
+      '<div class="auth-eyebrow">전도4부 · 2026 CHRISTMAS</div>' +
       '<h1>달란트 지갑</h1>' +
-      '<p>TALENT WALLET · CHRISTMAS EDITION</p>' +
-      '</div>' +
-      '<div class="illus-badge"><img src="/assets/xmas-coin.webp" alt="" width="64" height="64"></div>' +
+      '<p>TALENT WALLET · 성탄절 에디션</p>' +
       '</div>';
 
     const boardFooter =
@@ -268,10 +262,10 @@ export const CLIENT_SCRIPT = `
     if (page === 'waiting') {
       root.innerHTML =
         '<div class="auth-card">' +
-        hero +
+        posterHeader +
         '<div class="auth-body">' +
         '<div class="auth-head"><h2>지갑을 준비하고 있어요</h2><p>관리자가 부서 등록을 마친 뒤 로그인할 수 있어요.</p></div>' +
-        '<button type="button" class="btn btn-pine" data-action="retry-view">' + ICONS.sparkles + '<span>다시 확인하기</span></button>' +
+        '<button type="button" class="btn btn-ink" data-action="retry-view">' + ICONS.sparkles + '<span>다시 확인하기</span></button>' +
         '<div class="auth-alt">' +
         '<button type="button" class="btn btn-ghost" data-screen="setup">' + ICONS.shield + '<span>관리자 최초 설정</span></button>' +
         '</div></div></div>' +
@@ -365,13 +359,13 @@ export const CLIENT_SCRIPT = `
 
     root.innerHTML =
       '<div class="auth-card">' +
-      hero +
+      posterHeader +
       '<div class="auth-body">' +
       stepTrack +
       '<div class="auth-head"><h2>' + esc(title) + '</h2><p id="loginIntro">' + esc(desc) + '</p></div>' +
       '<form id="' + esc(first || set ? page : 'login') + '">' +
       fields +
-      '<button class="btn btn-pine" id="' + (first || set ? '' : 'loginSubmitBtn') + '" ' + (set || first ? 'disabled' : '') + '>' + esc(submitLabel) + '</button>' +
+      '<button class="btn btn-ink" id="' + (first || set ? '' : 'loginSubmitBtn') + '" ' + (set || first ? 'disabled' : '') + '>' + esc(submitLabel) + '</button>' +
       '</form>' +
       (first || set
         ? '<div class="auth-alt"><button type="button" class="btn btn-ghost" data-screen="' + (first ? 'waiting' : 'member') + '">돌아가기</button></div>'
@@ -396,7 +390,7 @@ export const CLIENT_SCRIPT = `
           '<div class="list-row-copy">' +
           '<div class="list-row-title">' + esc(x.date) + ' · ' + esc(x.names.join(', ')) + '</div>' +
           '</div>' +
-          '<span class="amount-pill">' + x.score.toLocaleString('ko-KR') + ' ' + esc(d.unit) + '</span>' +
+          '<span class="amount-pill nowrap">' + x.score.toLocaleString('ko-KR') + ' ' + esc(d.unit) + '</span>' +
           '</div>'
       )
       .join('');
@@ -406,7 +400,7 @@ export const CLIENT_SCRIPT = `
     if (!d.logs.length) {
       return (
         '<div class="empty-state">' +
-        '<img class="empty-illus" src="/assets/xmas-gift.webp" alt="" width="88" height="88">' +
+        '<img class="empty-illus" src="/assets/xmas-gift.webp" alt="" width="92" height="92">' +
         '<div>아직 지급 내역이 없어요.</div>' +
         '</div>'
       );
@@ -421,10 +415,10 @@ export const CLIENT_SCRIPT = `
           '<div class="feed-copy">' +
           '<div class="feed-name">' + esc(x.name) + (x.msg ? ' · ' + esc(x.msg) : '') + '</div>' +
           '<div class="feed-time">' + esc(stamp(x.t)) + ' · ' + esc(x.actor || '관리자') + '</div>' +
-          (x.voided ? '<div class="feed-msg" style="color:var(--berry-ink)">취소됨 · ' + esc(x.voided.msg) + '</div>' : '') +
+          (x.voided ? '<div class="feed-msg" style="color:var(--red-deep)">취소됨 · ' + esc(x.voided.msg) + '</div>' : '') +
           '</div></div>' +
           '<div class="feed-right">' +
-          '<span class="amount-pill' + (x.voided ? ' is-void' : '') + '">' + (x.voided ? '취소 ' : '+') + x.n.toLocaleString('ko-KR') + ' ' + esc(d.unit) + '</span>' +
+          '<span class="amount-pill nowrap' + (x.voided ? ' is-void' : '') + '">' + (x.voided ? '취소 ' : '+') + x.n.toLocaleString('ko-KR') + ' ' + esc(d.unit) + '</span>' +
           (d.admin && !x.voided ? '<button type="button" class="btn-sm is-berry" data-op="void" data-id="' + esc(x.ref) + '">지급 취소</button>' : '') +
           '</div></article>'
       )
@@ -487,25 +481,31 @@ export const CLIENT_SCRIPT = `
   function perksPanels(d) {
     const u = esc(d.unit);
     const pendingCount = d.orders.filter((x) => x.state === '신청').length;
+    const shopIcons = [ICONS.gift, ICONS.sparkles, ICONS.trophy, ICONS.tree];
     const shopHtml = !d.admin
       ? '<section class="panel anim-in d2">' +
-        '<div class="panel-head"><div class="panel-title-wrap"><h2 class="panel-title">' + ICONS.gift + '<span>보상 상점</span></h2></div><span class="count-pill is-gold">내 잔액 ' + d.bal.toLocaleString('ko-KR') + ' ' + u + '</span></div>' +
-        '<div class="list-stack">' +
+        '<div class="panel-head"><div class="panel-title-wrap"><h2 class="panel-title">' + ICONS.gift + '<span>보상 상점</span></h2></div><span class="count-pill is-gold nowrap">내 잔액 ' + d.bal.toLocaleString('ko-KR') + ' ' + u + '</span></div>' +
         (d.items.length
-          ? d.items
-              .map((x) => {
+          ? '<div class="shop-grid">' +
+            d.items
+              .map((x, idx) => {
                 const ok = d.bal >= x.n;
+                const diff = x.n - d.bal;
                 return (
-                  '<div class="list-row">' +
-                  '<div class="list-row-copy"><div class="list-row-title">' + esc(x.label) + '</div><div class="list-row-meta">' + x.n.toLocaleString('ko-KR') + ' ' + u + '</div></div>' +
-                  '<div class="list-row-actions">' +
-                  '<button type="button" class="btn-sm ' + (ok ? 'is-berry' : 'is-neutral') + '" data-op="redeem" data-id="' + esc(x.id) + '"' + (ok ? '' : ' disabled') + '>' + (ok ? '교환 신청' : '잔액 부족') + '</button>' +
-                  '</div></div>'
+                  '<article class="shop-card">' +
+                  '<div class="shop-art sw-' + (idx % 4) + '" aria-hidden="true">' + shopIcons[idx % 4] + '</div>' +
+                  '<div class="shop-body">' +
+                  '<div class="shop-name">' + esc(x.label) + '</div>' +
+                  '<div class="shop-price nowrap">' + x.n.toLocaleString('ko-KR') + ' ' + u + '</div>' +
+                  '<button type="button" class="shop-cta ' + (ok ? 'is-ready' : 'is-short') + '" data-op="redeem" data-id="' + esc(x.id) + '"' + (ok ? '' : ' disabled') + '>' +
+                  (ok ? '교환 신청' : diff.toLocaleString('ko-KR') + '개 더 필요') +
+                  '</button></div></article>'
                 );
               })
-              .join('')
+              .join('') +
+            '</div>'
           : '<div class="empty-state">아직 등록된 상품이 없어요.</div>') +
-        '</div></section>'
+        '</section>'
       : '';
 
     const ordersHtml =
@@ -519,7 +519,7 @@ export const CLIENT_SCRIPT = `
               return (
                 '<div class="list-row">' +
                 '<div class="list-row-copy">' +
-                '<div class="list-row-title">' + esc(x.name) + ' · ' + esc(x.label) + ' (−' + x.n.toLocaleString('ko-KR') + ')</div>' +
+                '<div class="list-row-title">' + esc(x.name) + ' · ' + esc(x.label) + ' <span class="nowrap">(−' + x.n.toLocaleString('ko-KR') + ')</span></div>' +
                 '<div class="list-row-meta">' + esc(stamp(x.t)) + ' <span class="state-badge ' + cls + '">' + esc(x.state) + '</span></div>' +
                 '</div>' +
                 (d.admin && x.state === '신청'
@@ -549,7 +549,7 @@ export const CLIENT_SCRIPT = `
     ];
     const titleHtml = !d.admin
       ? '<section class="panel anim-in d3">' +
-        '<div class="panel-head"><div class="panel-title-wrap"><h2 class="panel-title">' + ICONS.crown + '<span>내 칭호 · ' + esc(d.title) + '</span></h2></div><span class="count-pill is-gold">누적 ' + d.earned.toLocaleString('ko-KR') + ' ' + u + '</span></div>' +
+        '<div class="panel-head"><div class="panel-title-wrap"><h2 class="panel-title">' + ICONS.crown + '<span>내 칭호 · ' + esc(d.title) + '</span></h2></div><span class="count-pill is-gold nowrap">누적 ' + d.earned.toLocaleString('ko-KR') + ' ' + u + '</span></div>' +
         '<div class="title-tiers">' +
         tiers
           .map(([label, min], i) => {
@@ -567,13 +567,10 @@ export const CLIENT_SCRIPT = `
     return shopHtml + ordersHtml + titleHtml + fameHtml;
   }
 
-  function ranksTabHtml(d) {
+  function ranksPanelHtml(d) {
     return (
-      '<a class="board-link-card" style="margin-top:0;margin-bottom:14px" href="/board">' +
-      '<span style="display:inline-flex;align-items:center;gap:8px">' + ICONS.board + '<span>데스크톱 · 대형 화면 현황판 열기</span></span>' +
-      '<span>↗</span></a>' +
       '<section class="panel anim-in d2">' +
-      '<div class="panel-head"><div class="panel-title-wrap"><h2 class="panel-title">' + ICONS.trophy + '<span>부서 순위</span></h2></div><span class="count-pill">' + d.users.length + '명</span></div>' +
+      '<div class="panel-head"><div class="panel-title-wrap"><h2 class="panel-title">' + ICONS.trophy + '<span>실시간 순위</span></h2></div><span class="count-pill">' + d.users.length + '명</span></div>' +
       '<div id="liveRanks"></div>' +
       '</section>'
     );
@@ -586,7 +583,7 @@ export const CLIENT_SCRIPT = `
       '<form id="' + kind + '">' +
       fieldHtml({ name: 'msg', label: isItem ? '상품명' : '지급 사유', extra: 'maxlength="32" placeholder="' + (isItem ? '예) 아메리카노' : '예) 성경 읽기') + '"' }) +
       fieldHtml({ name: 'n', label: isItem ? '교환 가격' : '지급 수량', type: 'number', extra: 'min="1" max="99999" inputmode="numeric" placeholder="수량 입력"' }) +
-      '<button class="btn btn-pine">저장</button>' +
+      '<button class="btn btn-ink">저장</button>' +
       '</form>' +
       '<p class="panel-sub">같은 이름으로 저장하면 수량이 변경돼요.</p>' +
       '<div class="list-stack">' +
@@ -595,13 +592,22 @@ export const CLIENT_SCRIPT = `
             .map(
               (x) =>
                 '<div class="list-row">' +
-                '<div class="list-row-copy"><div class="list-row-title">' + esc(x.label) + ' · ' + x.n.toLocaleString('ko-KR') + '</div></div>' +
+                '<div class="list-row-copy"><div class="list-row-title">' + esc(x.label) + ' · <span class="nowrap">' + x.n.toLocaleString('ko-KR') + '</span></div></div>' +
                 '<button type="button" class="btn-sm is-berry" data-op="remove" data-id="' + esc(x.id) + '" data-kind="' + kind + '">삭제</button>' +
                 '</div>'
             )
             .join('')
         : '<div class="empty-state">등록된 항목이 없어요.</div>') +
       '</div>'
+    );
+  }
+
+  function drawer(key, icon, title, meta, bodyHtml) {
+    return (
+      '<details class="tool-drawer" data-drawer="' + esc(key) + '"' + (openDrawers.has(key) ? ' open' : '') + '>' +
+      '<summary><span class="drawer-left">' + icon + '<span>' + esc(title) + '</span></span>' +
+      '<span class="drawer-right">' + (meta ? '<span class="drawer-meta">' + esc(meta) + '</span>' : '') + ICONS.chev + '</span></summary>' +
+      '<div class="drawer-body">' + bodyHtml + '</div></details>'
     );
   }
 
@@ -622,23 +628,26 @@ export const CLIENT_SCRIPT = `
       }) +
       '<button class="btn btn-pine">' + ICONS.users + '<span>부서원 등록</span></button>' +
       '</form></section>' +
+      drawer(
+        'import',
+        ICONS.upload,
+        '명단 일괄 등록 (.json)',
+        justImported ? d.issued + '명 완료' : '일괄 업로드',
+        '<label class="dropzone" id="roster-drop">' +
+          '<input type="file" accept=".json" id="roster">' +
+          '<div class="dropzone-icon">' + ICONS.upload + '</div>' +
+          '<strong>생일 인증용 JSON 파일 선택</strong>' +
+          '<span>이미 설정한 비밀번호는 유지돼요.</span>' +
+          '</label>' +
+          (justImported ? '<p class="panel-sub" style="color:var(--green);font-weight:700;margin-bottom:0">' + d.issued + '명 등록 완료</p>' : '')
+      ) +
       '<section class="panel anim-in d3">' +
-      '<div class="panel-head"><div class="panel-title-wrap"><h2 class="panel-title">' + ICONS.upload + '<span>명단 일괄 등록</span></h2></div></div>' +
-      '<label class="dropzone" id="roster-drop">' +
-      '<input type="file" accept=".json" id="roster">' +
-      '<div class="dropzone-icon">' + ICONS.upload + '</div>' +
-      '<strong>생일 인증용 JSON 파일 선택</strong>' +
-      '<span>이미 설정한 비밀번호는 유지돼요.</span>' +
-      '</label>' +
-      (justImported ? '<p class="panel-sub" style="color:var(--pine);font-weight:700">' + d.issued + '명 등록 완료</p>' : '') +
-      '</section>' +
-      '<section class="panel anim-in d3">' +
-      '<div class="panel-head"><div class="panel-title-wrap"><h2 class="panel-title">' + ICONS.shield + '<span>권한 및 비밀번호 관리</span></h2></div></div>' +
+      '<div class="panel-head"><div class="panel-title-wrap"><h2 class="panel-title">' + ICONS.shield + '<span>권한 및 비밀번호 관리</span></h2></div><span class="count-pill">운영진 ' + staffList.length + '명</span></div>' +
       '<p class="panel-sub" style="margin-top:-6px">부장·조장·헬퍼는 다른 부서원에게 지급할 수 있어요.</p>' +
       '<form id="role">' +
       '<div class="field"><label class="field-label" for="role-id"><span>부서원</span></label><select id="role-id" class="select" name="id" required><option value="">선택</option>' + opts + '</select></div>' +
       '<div class="field"><label class="field-label" for="role-val"><span>권한</span></label><select id="role-val" class="select" name="role"><option value="">부서원 (지급 권한 없음)</option><option>부장</option><option>조장</option><option>헬퍼</option></select></div>' +
-      '<button class="btn btn-pine">권한 변경</button>' +
+      '<button class="btn btn-ink">권한 변경</button>' +
       '</form>' +
       (staffList.length
         ? '<div class="staff-tags">' + staffList.map((x) => '<span class="staff-chip">' + esc(x.name) + ' · ' + esc(x.staff) + '</span>').join('') + '</div>'
@@ -656,42 +665,47 @@ export const CLIENT_SCRIPT = `
   function settingsTabHtml(d) {
     const goal = d.goal || { target: 0, label: '' };
     return (
-      '<section class="panel anim-in d2">' +
-      '<div class="panel-head"><div class="panel-title-wrap"><h2 class="panel-title">' + ICONS.sparkles + '<span>월간 공동 목표</span></h2></div></div>' +
-      '<form id="goal">' +
-      fieldHtml({ name: 'n', label: '매월 목표 수량', type: 'number', extra: 'min="0" max="9999999" inputmode="numeric" value="' + goal.target + '"' }) +
-      '<div class="field"><label class="field-label" for="goal-msg"><span>달성 보상</span></label><input id="goal-msg" class="input" name="msg" maxlength="60" placeholder="예) 부서 간식 파티" value="' + esc(goal.label) + '"></div>' +
-      '<button class="btn btn-pine">목표 저장</button>' +
-      '</form>' +
-      '<p class="panel-sub" style="margin-top:10px;margin-bottom:0">매월 1일 한국 시간 기준으로 집계가 다시 시작돼요. 0으로 설정하면 숨겨요.</p>' +
-      '</section>' +
-      '<section class="panel anim-in d2">' +
-      '<div class="panel-head"><div class="panel-title-wrap"><h2 class="panel-title">' + ICONS.gift + '<span>지급 사유 관리</span></h2></div><span class="count-pill">' + d.presets.length + '개</span></div>' +
-      catalogForm(d, 'preset') +
-      '</section>' +
-      '<section class="panel anim-in d3">' +
-      '<div class="panel-head"><div class="panel-title-wrap"><h2 class="panel-title">' + ICONS.trophy + '<span>상품 관리</span></h2></div><span class="count-pill">' + d.items.length + '개</span></div>' +
-      catalogForm(d, 'item') +
-      '</section>' +
-      '<section class="panel anim-in d3">' +
-      '<div class="panel-head"><div class="panel-title-wrap"><h2 class="panel-title">' + ICONS.sliders + '<span>부서명 · 보상 이름 변경</span></h2></div></div>' +
-      '<div class="settings-preview"><div><small>CHRISTMAS WALLET</small><strong id="preview-team">' + esc(d.team) + '</strong></div><span class="settings-preview-unit" id="preview-unit">' + esc(d.unit) + '</span></div>' +
-      '<form id="settings">' +
-      fieldHtml({ name: 'name', label: '부서 이름', hint: '최대 25자', extra: 'maxlength="25" value="' + esc(d.team) + '"' }) +
-      fieldHtml({ name: 'unit', label: '보상 단위 이름', hint: '최대 10자', extra: 'maxlength="10" value="' + esc(d.unit) + '"' }) +
-      '<button class="btn btn-pine">저장</button>' +
-      '</form></section>' +
-      '<section class="panel anim-in d3">' +
-      '<div class="panel-head"><div class="panel-title-wrap"><h2 class="panel-title">' + ICONS.download + '<span>관리 이력 · 엑셀 백업</span></h2></div><span class="count-pill">' + d.audit.length + '건</span></div>' +
-      '<button type="button" class="btn btn-gold" id="download">' + ICONS.download + '<span>전체 운영 기록 내려받기 (.xlsx)</span></button>' +
-      '<p class="panel-sub">회원 이름이 포함돼요. 관리자만 보관하세요.</p>' +
-      '<div class="list-stack">' +
-      (d.audit.length
-        ? d.audit
-            .map((x) => '<div class="list-row"><div class="list-row-copy"><div class="list-row-title">' + esc(x.note) + '</div><div class="list-row-meta">' + esc(stamp(x.t)) + '</div></div></div>')
-            .join('')
-        : '<div class="empty-state">아직 관리 이력이 없어요.</div>') +
-      '</div></section>'
+      drawer(
+        'goal',
+        ICONS.sparkles,
+        '월간 공동 목표',
+        goal.target ? goal.target.toLocaleString('ko-KR') + ' ' + d.unit : '꺼짐',
+        '<form id="goal">' +
+          fieldHtml({ name: 'n', label: '매월 목표 수량', type: 'number', extra: 'min="0" max="9999999" inputmode="numeric" value="' + goal.target + '"' }) +
+          '<div class="field"><label class="field-label" for="goal-msg"><span>달성 보상</span></label><input id="goal-msg" class="input" name="msg" maxlength="60" placeholder="예) 부서 간식 파티" value="' + esc(goal.label) + '"></div>' +
+          '<button class="btn btn-pine">목표 저장</button>' +
+          '</form>' +
+          '<p class="panel-sub" style="margin-top:10px;margin-bottom:0">매월 1일 한국 시간 기준으로 집계가 다시 시작돼요. 0으로 설정하면 숨겨요.</p>'
+      ) +
+      drawer('preset', ICONS.gift, '지급 사유 관리', d.presets.length + '개', catalogForm(d, 'preset')) +
+      drawer('item', ICONS.trophy, '상품 관리', d.items.length + '개', catalogForm(d, 'item')) +
+      drawer(
+        'brand',
+        ICONS.sliders,
+        '부서명 · 보상 이름 변경',
+        d.team + ' · ' + d.unit,
+        '<div class="settings-preview"><div><small>CHRISTMAS WALLET</small><strong id="preview-team">' + esc(d.team) + '</strong></div><span class="settings-preview-unit" id="preview-unit">' + esc(d.unit) + '</span></div>' +
+          '<form id="settings">' +
+          fieldHtml({ name: 'name', label: '부서 이름', hint: '최대 25자', extra: 'maxlength="25" value="' + esc(d.team) + '"' }) +
+          fieldHtml({ name: 'unit', label: '보상 단위 이름', hint: '최대 10자', extra: 'maxlength="10" value="' + esc(d.unit) + '"' }) +
+          '<button class="btn btn-ink">저장</button>' +
+          '</form>'
+      ) +
+      drawer(
+        'audit',
+        ICONS.download,
+        '관리 이력 · 엑셀 백업',
+        d.audit.length + '건',
+        '<button type="button" class="btn btn-gold" id="download">' + ICONS.download + '<span>전체 운영 기록 내려받기 (.xlsx)</span></button>' +
+          '<p class="panel-sub">회원 이름이 포함돼요. 관리자만 보관하세요.</p>' +
+          '<div class="list-stack">' +
+          (d.audit.length
+            ? d.audit
+                .map((x) => '<div class="list-row"><div class="list-row-copy"><div class="list-row-title">' + esc(x.note) + '</div><div class="list-row-meta">' + esc(stamp(x.t)) + '</div></div></div>')
+                .join('')
+            : '<div class="empty-state">아직 관리 이력이 없어요.</div>') +
+          '</div>'
+      )
     );
   }
 
@@ -724,29 +738,23 @@ export const CLIENT_SCRIPT = `
   }
 
   function renderNavChrome(d, items, curTab) {
-    const subLabel = d.admin ? '관리자 · 성탄 에디션' : d.staff ? esc(d.staff) + ' · 성탄 지갑' : '나의 성탄 지갑';
+    const subLabel = d.admin ? '관리자 콘솔' : d.staff ? esc(d.staff) + ' · 성탄 지갑' : '2026 성탄 에디션';
     const fxBtns =
       '<a class="board-top-btn" href="/board" title="실시간 현황판">' + ICONS.board + '<span>현황판 ↗</span></a>' +
-      '<button type="button" class="icon-btn only-icon' + (snowActive() ? ' is-active-fx' : ' is-muted') + '" data-action="toggle-snow" aria-label="눈 효과 전환" title="눈 효과">' + ICONS.snowflake + '</button>' +
-      '<button type="button" class="icon-btn only-icon' + (soundActive() ? ' is-active-fx' : ' is-muted') + '" data-action="toggle-sound" aria-label="알림음 전환" title="알림음">' + (soundActive() ? ICONS.bellOn : ICONS.bellOff) + '</button>' +
-      '<button type="button" class="icon-btn only-icon" data-action="logout" aria-label="로그아웃" title="로그아웃">' + ICONS.logout + '</button>';
+      '<button type="button" class="icon-btn' + (snowActive() ? ' is-active-fx' : ' is-muted') + '" data-action="toggle-snow" aria-label="눈 효과 전환" title="눈 효과">' + ICONS.snowflake + '</button>' +
+      '<button type="button" class="icon-btn' + (soundActive() ? ' is-active-fx' : ' is-muted') + '" data-action="toggle-sound" aria-label="알림음 전환" title="알림음">' + (soundActive() ? ICONS.bellOn : ICONS.bellOff) + '</button>' +
+      '<button type="button" class="icon-btn" data-action="logout" aria-label="로그아웃" title="로그아웃">' + ICONS.logout + '</button>';
 
-    const mobileTop =
-      '<header class="mobile-topbar anim-in">' +
+    const lockup =
       '<div class="brand-lockup">' +
-      '<div class="brand-coin">' + ICONS.starCoin + '</div>' +
+      '<span class="brand-star" aria-hidden="true">✦</span>' +
       '<div class="brand-text"><div class="brand-name">' + esc(d.team) + '</div><div class="brand-sub">' + subLabel + '</div></div>' +
-      '</div>' +
-      '<div class="top-actions">' + fxBtns + '</div>' +
-      '</header>';
+      '</div>';
+
+    const mobileTop = '<header class="mobile-topbar anim-in">' + lockup + '<div class="top-actions">' + fxBtns + '</div></header>';
 
     const desktopTop =
-      '<header class="desktop-topbar anim-in">' +
-      '<div class="brand-lockup">' +
-      '<div class="brand-coin">' + ICONS.starCoin + '</div>' +
-      '<div class="brand-text"><div class="brand-name">' + esc(d.team) + '</div><div class="brand-sub">' + subLabel + '</div></div>' +
-      '</div>' +
-      '<div class="top-actions">' + fxBtns + '</div>' +
+      '<header class="desktop-topbar anim-in">' + lockup + '<div class="top-actions">' + fxBtns + '</div>' +
       '<nav class="desktop-nav-pills" aria-label="메뉴">' +
       items
         .map(
@@ -775,6 +783,14 @@ export const CLIENT_SCRIPT = `
     return { mobileTop, desktopTop, bottomBar };
   }
 
+  function pageHead(title, badgeText, badgeCls = '') {
+    return (
+      '<div class="page-head anim-in d1"><h1>' + esc(title) + '</h1>' +
+      (badgeText ? '<span class="head-stamp nowrap' + (badgeCls ? ' ' + badgeCls : '') + '">' + esc(badgeText) + '</span>' : '') +
+      '</div>'
+    );
+  }
+
   function renderMain(d, { op = 'view', previous = null, before = [], gain = 0 } = {}) {
     root.className = 'app-shell is-narrow';
     const items = getTabsFor(d);
@@ -789,24 +805,24 @@ export const CLIENT_SCRIPT = `
       .map((x) => '<option value="' + esc(x.id) + '">' + esc(x.name) + '</option>')
       .join('');
 
-    let heroHtml = '';
+    let headerBlock = '';
     let bodyHtml = '';
 
     if (d.admin) {
       const totalBal = d.users.reduce((s, x) => s + x.bal, 0);
-      heroHtml =
-        '<aside class="hero-card is-berry anim-in d1">' +
-        garland() +
-        '<div class="hero-main-row">' +
-        '<div class="hero-copy">' +
-        '<div class="hero-eyebrow">ADMIN CONSOLE · 성탄절 에디션</div>' +
-        '<h1 class="hero-bal" id="hero-bal" style="font-size:28px">부서원 ' + d.users.length + '명</h1>' +
-        '<p class="hero-owner"><strong>' + esc(d.name) + '</strong>님의 관리 화면 · 총 잔액 ' + totalBal.toLocaleString('ko-KR') + ' ' + u + '</p>' +
-        '</div>' +
-        '<div class="illus-badge"><img src="/assets/xmas-gift.webp" alt="" width="64" height="64"></div>' +
-        '</div></aside>';
+      const pendingCount = d.orders.filter((x) => x.state === '신청').length;
 
       if (currentTab === 'give') {
+        headerBlock =
+          '<aside class="admin-studio-head anim-in d1">' +
+          '<div class="studio-copy">' +
+          '<div class="studio-eyebrow">ADMIN STUDIO · 성탄절 에디션</div>' +
+          '<h1 class="studio-title" id="hero-bal">부서원 ' + d.users.length + '명</h1>' +
+          '<p class="studio-meta"><strong>' + esc(d.name) + '</strong>님의 관리 화면 · 총 <span class="nowrap">' + totalBal.toLocaleString('ko-KR') + ' ' + u + '</span></p>' +
+          '</div>' +
+          '<img class="studio-art" src="/assets/xmas-gift.webp" alt="" width="84" height="84">' +
+          '</aside>';
+
         bodyHtml =
           '<div id="goalBox"></div>' +
           givePanel(d) +
@@ -815,10 +831,13 @@ export const CLIENT_SCRIPT = `
           '<div class="feed-list" id="recent">' + records(d) + '</div>' +
           '</section>';
       } else if (currentTab === 'orders') {
-        bodyHtml = perksPanels(d) + ranksTabHtml(d);
+        headerBlock = pageHead('교환 · 부서 순위', pendingCount ? '대기 ' + pendingCount + '건' : d.users.length + '명', pendingCount ? 'is-red' : 'is-cobalt');
+        bodyHtml = perksPanels(d) + ranksPanelHtml(d);
       } else if (currentTab === 'members') {
+        headerBlock = pageHead('부서원 · 권한 관리', '총 ' + d.users.length + '명', 'is-cobalt');
         bodyHtml = membersTabHtml(d, opts, op === 'import');
       } else {
+        headerBlock = pageHead('부서 운영 설정', d.team + ' · ' + d.unit);
         bodyHtml = settingsTabHtml(d);
       }
     } else {
@@ -826,24 +845,23 @@ export const CLIENT_SCRIPT = `
       const myRank = myRankIdx >= 0 ? myRankIdx + 1 + '위' : '-';
       const shownBal = gain > 0 ? Math.max(0, d.bal - gain) : d.bal;
 
-      heroHtml =
-        '<aside class="hero-card is-pine anim-in d1">' +
-        garland() +
-        '<div class="hero-main-row">' +
-        '<div class="hero-copy">' +
-        '<span class="hero-title-pill">' + ICONS.crown + '<span>' + esc(d.title) + '</span></span>' +
-        '<h1 class="hero-bal"><span id="hero-bal">' + shownBal.toLocaleString('ko-KR') + '</span><span class="hero-unit">' + u + '</span></h1>' +
-        '<p class="hero-owner"><strong>' + esc(d.name) + '</strong>님의 지갑' + (d.staff ? ' (' + esc(d.staff) + ')' : '') + '</p>' +
-        '</div>' +
-        '<div class="illus-badge"><img src="/assets/xmas-coin.webp" alt="" width="64" height="64"></div>' +
-        '</div>' +
-        '<div class="hero-stats-row">' +
-        '<div class="hero-stat"><span>내 순위</span><strong>' + myRank + '</strong></div>' +
-        '<div class="hero-stat"><span>누적 획득</span><strong>' + d.earned.toLocaleString('ko-KR') + ' ' + u + '</strong></div>' +
-        '<div class="hero-stat"><span>받은 내역</span><strong>' + d.logs.length + '건</strong></div>' +
-        '</div></aside>';
-
       if (currentTab === 'wallet') {
+        headerBlock =
+          '<aside class="wallet-ticket anim-in d1">' +
+          '<div class="wallet-ticket-top">' +
+          '<div class="ticket-main">' +
+          '<span class="ticket-title-tag">' + ICONS.crown + '<span>' + esc(d.title) + '</span></span>' +
+          '<h1 class="hero-bal"><span id="hero-bal">' + shownBal.toLocaleString('ko-KR') + '</span><span class="hero-unit nowrap">' + u + '</span></h1>' +
+          '<p class="hero-owner"><strong>' + esc(d.name) + '</strong>님의 지갑' + (d.staff ? ' (' + esc(d.staff) + ')' : '') + '</p>' +
+          '</div>' +
+          '<div class="ticket-stub"><img src="/assets/xmas-coin.webp" alt="" width="88" height="88"></div>' +
+          '</div>' +
+          '<div class="ticket-foot">' +
+          '<div class="ticket-stat"><span>내 순위</span><strong>' + myRank + '</strong></div>' +
+          '<div class="ticket-stat"><span>누적 획득</span><strong class="nowrap">' + d.earned.toLocaleString('ko-KR') + ' ' + u + '</strong></div>' +
+          '<div class="ticket-stat"><span>받은 내역</span><strong>' + d.logs.length + '건</strong></div>' +
+          '</div></aside>';
+
         bodyHtml =
           '<div id="goalBox"></div>' +
           '<section class="panel anim-in d2">' +
@@ -851,6 +869,7 @@ export const CLIENT_SCRIPT = `
           '<div class="feed-list" id="recent">' + records(d) + '</div>' +
           '</section>';
       } else if (currentTab === 'give' && d.canGive) {
+        headerBlock = pageHead('선물 지급', esc(d.staff || '운영진'), 'is-cobalt');
         bodyHtml =
           givePanel(d) +
           '<section class="panel anim-in d3">' +
@@ -858,13 +877,15 @@ export const CLIENT_SCRIPT = `
           '<div class="feed-list" id="recent">' + records(d) + '</div>' +
           '</section>';
       } else if (currentTab === 'perks') {
+        headerBlock = pageHead('상점 · 명예의 전당', '내 잔액 ' + d.bal.toLocaleString('ko-KR') + ' ' + d.unit);
         bodyHtml = perksPanels(d);
       } else {
-        bodyHtml = ranksTabHtml(d);
+        headerBlock = pageHead('부서 순위', '참여 ' + d.users.length + '명', 'is-cobalt');
+        bodyHtml = ranksPanelHtml(d);
       }
     }
 
-    root.innerHTML = nav.mobileTop + nav.desktopTop + heroHtml + bodyHtml + nav.bottomBar;
+    root.innerHTML = nav.mobileTop + nav.desktopTop + headerBlock + bodyHtml + nav.bottomBar;
 
     if (typeof goalCard === 'function' && document.getElementById('goalBox')) {
       goalCard(d.goal);
@@ -913,10 +934,10 @@ export const CLIENT_SCRIPT = `
         if (!last && op === 'view') {
           root.innerHTML =
             '<div class="loading-card">' +
-            '<img class="empty-illus" src="/assets/xmas-gift.webp" alt="" width="88" height="88">' +
+            '<img class="empty-illus" src="/assets/xmas-gift.webp" alt="" width="92" height="92">' +
             '<h1>지갑을 열지 못했어요</h1>' +
             '<p style="margin-bottom:16px">' + esc(d.error) + '</p>' +
-            '<button type="button" class="btn btn-pine" data-action="retry-view">다시 시도</button></div>';
+            '<button type="button" class="btn btn-ink" data-action="retry-view">다시 시도</button></div>';
         }
         return note(
           op === 'verify' && d.error.startsWith('등록된 실명')
@@ -972,7 +993,11 @@ export const CLIENT_SCRIPT = `
       const before = [...document.querySelectorAll('#liveRanks article')].map((el) => el.getBoundingClientRect().top);
       last = d;
 
-      const formBusy = Boolean(modalRoot.innerHTML || document.querySelector('#app form:focus-within') || chosen().length);
+      const formBusy = Boolean(
+        modalRoot.innerHTML ||
+          document.querySelector('#app form:focus-within, #app details[open]') ||
+          chosen().length
+      );
       if (
         previous &&
         previous.title === d.title &&
@@ -1035,9 +1060,9 @@ export const CLIENT_SCRIPT = `
       if (!last && op === 'view') {
         root.innerHTML =
           '<div class="loading-card">' +
-          '<img class="empty-illus" src="/assets/xmas-gift.webp" alt="" width="88" height="88">' +
+          '<img class="empty-illus" src="/assets/xmas-gift.webp" alt="" width="92" height="92">' +
           '<h1>지갑을 열지 못했어요</h1>' +
-          '<button type="button" class="btn btn-pine" data-action="retry-view">다시 시도</button></div>';
+          '<button type="button" class="btn btn-ink" data-action="retry-view">다시 시도</button></div>';
       }
       note(op === 'give' ? '지급 내역을 먼저 확인해 주세요. 중복 지급될 수 있어요.' : '서버 연결을 확인해 주세요.', 'error');
     } finally {
@@ -1167,6 +1192,19 @@ export const CLIENT_SCRIPT = `
       if (f) checkPair(f);
     });
   }
+
+  document.addEventListener(
+    'toggle',
+    (e) => {
+      const el = e.target;
+      if (el?.matches?.('details[data-drawer]')) {
+        const key = el.getAttribute('data-drawer');
+        if (el.open) openDrawers.add(key);
+        else openDrawers.delete(key);
+      }
+    },
+    true
+  );
 
   document.addEventListener('input', (e) => {
     const t = e.target;

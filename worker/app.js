@@ -18,7 +18,7 @@ const html = `<!doctype html>
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>우리 부서 달란트 · 성탄절 에디션</title>
   <meta name="description" content="전도4부 성탄절 달란트 지갑 · 실시간 선물, 보상 상점, 공동 목표와 현황판">
-  <meta name="theme-color" content="#0F5E43">
+  <meta name="theme-color" content="#FFFDF8">
   <link rel="icon" type="image/svg+xml" href="${FAVICON_DATA_URI}">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">

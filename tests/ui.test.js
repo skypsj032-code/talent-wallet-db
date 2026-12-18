@@ -36,8 +36,12 @@ test('serves main mobile-first Christmas shell with security headers, valid inli
 
   const html = await res.text();
   assert.match(html, /성탄절 에디션/);
-  assert.match(html, /#0F5E43/);
-  assert.match(html, /#D6333B/);
+  assert.match(html, /#E0353B/);
+  assert.match(html, /#2254C5/);
+  assert.match(html, /#0F3D2E/);
+  assert.match(html, /#snow-canvas\{[^}]*z-index:0/);
+  assert.doesNotMatch(html, /garland-wrap/);
+  assert.match(html, /\.shop-grid/);
   assert.match(html, /\/assets\/xmas-coin\.webp/);
   assert.match(html, /<canvas id="snow-canvas"/);
   assert.match(html, /<main id="app"/);
@@ -63,11 +67,13 @@ test('serves widescreen desktop Christmas status board (/board) and demo hook co
   assert.match(boardHtml, /전도4부 달란트 현황판/);
   assert.match(boardHtml, /id="ranking"/);
   assert.match(boardHtml, /id="chart"/);
+  assert.match(boardHtml, /id="chartY"/);
   assert.match(boardHtml, /id="goalBox"/);
   assert.match(boardHtml, /id="tabs"/);
   assert.match(boardHtml, /id="full"/);
   assert.match(boardHtml, /\/assets\/xmas-trophy\.webp/);
   assert.match(boardHtml, /xmasSnow/);
+  assert.doesNotMatch(boardHtml, /garland-wrap/);
   for (const [, body] of boardHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
     assert.doesNotThrow(() => new Function(body), 'Board inline script must parse cleanly');
   }

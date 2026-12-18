@@ -64,117 +64,131 @@ const page=`<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta nam
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
-:root{--bg:#FAF8F3;--surface:#FFFFFF;--surface-2:#F3F1EC;--line:#E6E3DC;--ink:#17201C;--ink-2:#525B56;--ink-3:#838B86;--pine:#0F5E43;--pine-deep:#0B3D2C;--pine-soft:#E5F4ED;--berry:#D6333B;--berry-soft:#FDECEC;--gold:#D98B0A;--gold-bright:#FFD15C;--gold-soft:#FFF5D6;--gold-ink:#7F4E00}
+:root{--paper:#FFFDF8;--card:#FFFFFF;--tint:#F6F3EC;--rule:#E4DFD4;--ink:#141C19;--ink-2:#515C56;--ink-3:#8A948E;--red:#E0353B;--red-hero:#D63936;--red-wash:#FFF1F0;--green:#0E6B4B;--green-deep:#0F3D2E;--green-wash:#EAF6F0;--cobalt:#2254C5;--cobalt-wash:#EEF3FF;--gold:#E6A419;--gold-bright:#FFD447;--gold-wash:#FFF8DF;--gold-ink:#8A5300}
 *{box-sizing:border-box}
-body{margin:0;min-height:100dvh;background-color:var(--bg);background-image:radial-gradient(ellipse 65% 45% at 8% 0%,rgba(15,94,67,.09),transparent 65%),radial-gradient(ellipse 60% 42% at 92% 6%,rgba(217,139,10,.08),transparent 65%),radial-gradient(ellipse 65% 45% at 85% 98%,rgba(214,51,59,.07),transparent 65%);color:var(--ink);font:15.5px/1.55 'Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR',system-ui,sans-serif;letter-spacing:-.025em;font-variant-numeric:tabular-nums;word-break:keep-all}
-main{position:relative;z-index:2;max-width:1520px;margin:0 auto;padding:clamp(14px,2.2vw,28px) clamp(14px,3vw,44px) 44px}
+body{margin:0;min-height:100dvh;background-color:var(--paper);background-image:radial-gradient(ellipse 60% 42% at 6% 0%,rgba(14,107,75,.06),transparent 65%),radial-gradient(ellipse 55% 40% at 94% 6%,rgba(34,84,197,.05),transparent 65%),radial-gradient(ellipse 60% 42% at 88% 96%,rgba(224,53,59,.05),transparent 65%);color:var(--ink);font:15.5px/1.55 'Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR',system-ui,sans-serif;letter-spacing:-.025em;font-variant-numeric:tabular-nums;word-break:keep-all}
+main{position:relative;z-index:2;max-width:1440px;margin:0 auto;padding:clamp(14px,2.2vw,26px) clamp(14px,3vw,42px) 44px}
 a{color:inherit;text-decoration:none}
-button,a.btn-link{cursor:pointer;font:inherit;border:none;border-radius:999px;padding:9px 14px;font-weight:700;transition:transform .15s,background-color .18s,filter .18s}
+button,a.banner-btn{cursor:pointer;font:inherit;border:none;border-radius:10px;padding:8px 14px;font-weight:720;transition:transform .14s,background-color .16s,border-color .16s}
 button:active{transform:scale(.98)}
-button:focus-visible,a:focus-visible{outline:2.5px solid var(--gold-bright);outline-offset:2px}
+button:focus-visible,a:focus-visible{outline:2.5px solid var(--cobalt);outline-offset:2px}
 
-/* Top Festive Pine Banner Header */
-.board-banner{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:24px 24px 16px;border-radius:26px;background:linear-gradient(122deg,#093626 0%,#0F5E43 52%,#197452 100%);color:#FFFFFF;box-shadow:0 16px 36px -14px rgba(11,61,44,.38);margin-bottom:14px}
+/* Luminous Snow-Paper Broadcast Header */
+.board-banner{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:12px 18px;border-radius:20px;background:var(--card);border:1.5px solid var(--rule);box-shadow:0 1px 2px rgba(20,28,25,.04),0 10px 26px -14px rgba(20,28,25,.07);margin-bottom:14px}
 .banner-left{display:flex;align-items:center;gap:14px;min-width:0}
-.banner-badge{width:58px;height:58px;border-radius:999px;background:rgba(255,255,255,.95);border:2px solid rgba(255,209,92,.62);box-shadow:0 8px 20px rgba(0,0,0,.22);display:grid;place-items:center;flex-shrink:0;overflow:hidden}
-.banner-badge img{width:48px;height:48px;object-fit:contain}
-.banner-eyebrow{font-size:11px;font-weight:780;letter-spacing:.16em;color:var(--gold-bright);margin-bottom:2px}
-.banner-left b{display:block;font-size:clamp(20px,2.3vw,27px);font-weight:830;letter-spacing:-.035em;line-height:1.18}
-.banner-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.banner-btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);color:#FFFFFF;font-size:13.5px;font-weight:680}
-.banner-btn:hover{background:rgba(255,255,255,.24)}
+.banner-art{width:58px;height:58px;object-fit:contain;flex-shrink:0}
+.banner-eyebrow{font-size:11px;font-weight:800;letter-spacing:.16em;color:var(--red);margin-bottom:2px}
+.banner-left b{display:block;font-size:clamp(20px,2.3vw,26px);font-weight:860;letter-spacing:-.035em;line-height:1.15;color:var(--ink)}
+.banner-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.banner-btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 13px;border-radius:10px;background:var(--tint);border:1px solid var(--rule);color:var(--ink);font-size:13px;font-weight:720}
+.banner-btn:hover{background:#EDE8DC;border-color:#CEC7B8}
 .banner-btn.only-icon{width:36px;padding:0;justify-content:center}
-.banner-btn.is-off{opacity:.6}
-.banner-btn.is-wallet{background:var(--gold-bright);border-color:var(--gold-bright);color:#17201C;font-weight:780}
-.banner-btn.is-wallet:hover{filter:brightness(1.06)}
-.banner-btn svg{width:17px;height:17px;flex-shrink:0}
+.banner-btn.is-off{color:var(--ink-3);opacity:.7}
+.banner-btn.is-wallet{background:var(--ink);border-color:var(--ink);color:#FFFFFF;font-weight:760}
+.banner-btn.is-wallet:hover{background:#26332D}
+.banner-btn svg{width:16px;height:16px;flex-shrink:0}
 
-/* Layout Grid */
-.layout{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;margin-top:6px}.layout>*{min-width:0}
-@media(min-width:980px){.layout{grid-template-columns:minmax(360px,.52fr) minmax(0,1fr)}}
+/* Stretched Widescreen 2-Column Layout */
+.layout{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;margin-top:6px;align-items:stretch}.layout>*{min-width:0}
+@media(min-width:980px){.layout{grid-template-columns:minmax(360px,.48fr) minmax(0,1fr)}}
+.leaders{display:flex;flex-direction:column}
+.stats{display:flex;flex-direction:column}
 .heading,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 10px;min-height:38px}
-.heading h1,nav h2{font-size:clamp(20px,1.9vw,26px);font-weight:820;letter-spacing:-.035em;margin:0;display:inline-flex;align-items:center;gap:8px}
-.heading h1 svg,nav h2 svg{width:23px;height:23px;flex-shrink:0}
-small,.muted{font-size:13.5px;color:var(--ink-2)}
+.heading h1,nav h2{font-size:clamp(19px,1.8vw,24px);font-weight:840;letter-spacing:-.035em;margin:0;display:inline-flex;align-items:center;gap:8px}
+.heading h1 svg,nav h2 svg{width:22px;height:22px;flex-shrink:0}
+small,.muted{font-size:13px;color:var(--ink-2)}
 
-/* Leaderboard Panel */
-section.card,article.kpi{background:var(--surface);border:1px solid var(--line);border-radius:24px;box-shadow:0 1px 2px rgba(23,32,28,.04),0 10px 28px -12px rgba(23,32,28,.08);min-width:0}
-.panel{padding:16px}
+/* Leaderboard Card (Stretches Full Column Height) */
+section.card,article.kpi{background:var(--card);border:1.5px solid var(--rule);border-radius:20px;box-shadow:0 1px 2px rgba(20,28,25,.04),0 10px 26px -14px rgba(20,28,25,.08);min-width:0}
+.panel{padding:16px;flex:1;display:flex;flex-direction:column}
 .panel>small{display:block;padding:10px 4px 2px}
-#ranking{overflow:auto;max-height:clamp(260px,54vh,700px);scrollbar-width:thin}
-@media(min-width:980px){#ranking{max-height:clamp(420px,56vh,760px)}}
-.place{display:grid;grid-template-columns:46px minmax(0,1fr) auto;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:12px 10px;font-size:clamp(15px,1.15vw,18.5px);border-radius:14px;margin:2px 0}
+#ranking{overflow:auto;max-height:clamp(260px,54vh,680px);scrollbar-width:thin}
+@media(min-width:980px){#ranking{max-height:clamp(420px,56vh,720px)}}
+.place{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:10px;border-bottom:1px solid var(--rule);padding:12px 10px;font-size:clamp(15px,1.15vw,18px);border-radius:12px;margin:2px 0}
 .place:last-child{border-bottom:none}
-.place b{overflow-wrap:anywhere;font-weight:720}
-.place strong{font-size:1.1em;font-weight:780;color:var(--gold-ink)}
-.place em{font-style:normal;font-weight:800;text-align:center;background:var(--surface-2);color:var(--ink-2);border-radius:999px;padding:5px 0;font-size:13px}
-.place[data-r="1"]{background:linear-gradient(122deg,#093626,#0F5E43);color:#FFFFFF;padding:17px 12px;margin-bottom:6px;border:0;box-shadow:0 10px 24px -10px rgba(11,61,44,.42)}
-.place[data-r="1"] em{background:var(--gold-bright);color:#17201C}
+.place b{overflow-wrap:anywhere;font-weight:730}
+.place strong{font-size:1.08em;font-weight:800;color:var(--gold-ink);white-space:nowrap}
+.place em{font-style:normal;font-weight:820;text-align:center;background:var(--tint);color:var(--ink-2);border-radius:8px;padding:4px 0;font-size:12.5px}
+.place[data-r="1"]{background:var(--green-deep);color:#FFFFFF;padding:16px 12px;margin-bottom:6px;border:0;box-shadow:0 8px 20px -10px rgba(15,61,46,.38)}
+.place[data-r="1"] em{background:var(--gold-bright);color:#141C19}
 .place[data-r="1"] strong{color:var(--gold-bright)}
-.place[data-r="2"]{background:#EEF8F3;border-bottom-color:transparent}
-.place[data-r="2"] em{background:var(--pine);color:#FFFFFF}
-.place[data-r="3"]{background:#FDF2F2;border-bottom-color:transparent}
-.place[data-r="3"] em{background:var(--berry);color:#FFFFFF}
+.place[data-r="2"]{background:var(--cobalt-wash);border-bottom-color:transparent}
+.place[data-r="2"] b{color:#142B66}
+.place[data-r="2"] em{background:var(--cobalt);color:#FFFFFF}
+.place[data-r="3"]{background:var(--red-wash);border-bottom-color:transparent}
+.place[data-r="3"] b{color:#7A191F}
+.place[data-r="3"] em{background:var(--red);color:#FFFFFF}
 .empty{padding:36px 12px;text-align:center;color:var(--ink-2);font-size:15px}
-.empty:before{content:"";display:block;width:130px;height:130px;margin:0 auto 14px;background:center/contain no-repeat url("/assets/xmas-trophy.webp")}
+.empty:before{content:"";display:block;width:142px;height:142px;margin:0 auto 14px;background:center/contain no-repeat url("/assets/xmas-trophy.webp")}
+.board-cheer-pad{margin-top:auto;padding:12px 14px;border-radius:12px;background:var(--paper);border:1.5px dashed #D8D1C2;color:var(--ink-2);font-size:12.5px;font-weight:620;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.board-cheer-pad b{color:var(--red)}
 
 /* Right Stats Column */
-#tabs{display:inline-flex;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:4px;gap:3px;max-width:100%}
-#tabs button{background:transparent;color:var(--ink-2);font-size:13.5px;font-weight:680;padding:7px 13px;white-space:nowrap}
-#tabs button[aria-pressed=true]{background:var(--pine);color:#FFFFFF;box-shadow:0 2px 8px rgba(15,94,67,.28)}
-.grid{display:grid;gap:14px;grid-template-columns:minmax(0,1.28fr) repeat(2,minmax(0,1fr))}
-article.kpi{padding:clamp(13px,1.5vw,20px)}
-article.kpi b{font-size:13.5px;color:var(--ink-2);font-weight:720}
-article.kpi strong{display:block;font-size:clamp(25px,2.3vw,40px);font-weight:840;letter-spacing:-.03em;line-height:1.22;margin:5px 0 3px;overflow-wrap:anywhere}
-article.kpi.is-berry{border-top:4px solid var(--berry)}
-article.kpi.is-gold{border-top:4px solid var(--gold)}
-article.kpi.hero{position:relative;overflow:hidden;background:linear-gradient(125deg,#093626 0%,#0F5E43 58%,#197452 100%);color:#FFFFFF;border:none;box-shadow:0 14px 32px -14px rgba(11,61,44,.42);padding-right:84px}
-article.kpi.hero b{color:rgba(255,255,255,.86)}
-article.kpi.hero strong{color:#FFFFFF}
-article.kpi.hero small{color:var(--gold-bright);font-weight:720}
-.hero-coin-art{position:absolute;right:14px;top:50%;transform:translateY(-50%);width:62px;height:62px;object-fit:contain;background:rgba(255,255,255,.94);border:2px solid rgba(255,209,92,.55);border-radius:999px;padding:4px;pointer-events:none}
-progress#meter{display:block;width:100%;height:10px;margin:8px 0 4px;appearance:none;-webkit-appearance:none;border:none;border-radius:999px;background:var(--surface-2);overflow:hidden}
-progress#meter::-webkit-progress-bar{background:var(--surface-2);border-radius:999px}
-progress#meter::-webkit-progress-value{background:linear-gradient(90deg,var(--pine),var(--gold));border-radius:999px}
-progress#meter::-moz-progress-bar{background:linear-gradient(90deg,var(--pine),var(--gold));border-radius:999px}
+#tabs{display:inline-flex;background:var(--tint);border:1px solid var(--rule);border-radius:11px;padding:3px;gap:3px;max-width:100%}
+#tabs button{background:transparent;color:var(--ink-2);font-size:13px;font-weight:680;padding:7px 12px;border-radius:8px;white-space:nowrap}
+#tabs button[aria-pressed=true]{background:var(--ink);color:#FFFFFF}
+.grid{display:grid;gap:14px;grid-template-columns:minmax(0,1.38fr) repeat(2,minmax(0,1fr))}
+article.kpi{padding:16px 18px}
+.kpi-head-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.kpi-stamp{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;flex-shrink:0}
+.kpi-stamp svg{width:16px;height:16px}
+.kpi-stamp.is-cobalt{background:var(--cobalt-wash);color:var(--cobalt)}
+.kpi-stamp.is-green{background:var(--green-wash);color:var(--green)}
+article.kpi b{font-size:13.5px;color:var(--ink-2);font-weight:740}
+article.kpi strong{display:block;font-size:clamp(25px,2.3vw,38px);font-weight:850;letter-spacing:-.035em;line-height:1.18;margin:6px 0 4px;overflow-wrap:anywhere}
+article.kpi.hero{padding:0;overflow:hidden;border-color:#D2B9B4;display:grid;grid-template-columns:minmax(0,1fr) 96px;align-items:stretch}
+.kpi-main{background:var(--red-hero);color:#FFFFFF;padding:16px 16px 15px;min-width:0}
+article.kpi.hero .kpi-main b{color:rgba(255,255,255,.94)}
+article.kpi.hero .kpi-main strong{color:#FFFFFF}
+article.kpi.hero .kpi-main small{display:inline-block;padding:2px 8px;border-radius:6px;background:rgba(255,255,255,.18);color:var(--gold-bright);font-size:12.5px;font-weight:760}
+.kpi-stub{position:relative;background:#FFF9EC;border-left:1.5px dashed rgba(20,28,25,.18);display:grid;place-items:center;padding:8px}
+.kpi-stub:before,.kpi-stub:after{content:'';position:absolute;left:-7px;width:12px;height:12px;border-radius:999px;background:var(--paper)}
+.kpi-stub:before{top:-7px}
+.kpi-stub:after{bottom:-7px}
+.kpi-stub img{width:74px;height:74px;object-fit:contain;pointer-events:none}
+progress#meter{display:block;width:100%;height:9px;margin:8px 0 5px;appearance:none;-webkit-appearance:none;border:none;border-radius:6px;background:var(--tint);overflow:hidden}
+progress#meter::-webkit-progress-bar{background:var(--tint);border-radius:6px}
+progress#meter::-webkit-progress-value{background:linear-gradient(90deg,var(--cobalt),var(--green));border-radius:6px}
+progress#meter::-moz-progress-bar{background:linear-gradient(90deg,var(--cobalt),var(--green));border-radius:6px}
 
-/* Daily Chart */
-.chart-card{margin-top:14px;padding:clamp(14px,1.8vw,22px)}
+/* Daily Chart with Y-Axis Scale */
+.chart-card{margin-top:14px;padding:clamp(16px,2vw,22px);flex:1;display:flex;flex-direction:column}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.chart-card h2{margin:0;font-size:17.5px;font-weight:780}
-#chart{height:clamp(150px,22vh,250px);display:flex;gap:clamp(3px,.55vw,10px);align-items:end;border-bottom:1.5px solid var(--line);background:repeating-linear-gradient(to top,var(--surface-2) 0 1px,transparent 1px 25%);margin:20px 0 30px}
-.bar{flex:1;min-width:0;position:relative;cursor:pointer;background:linear-gradient(180deg,#177E5A,var(--pine));padding:0;border-radius:8px 8px 0 0}
-.bar:last-child{background:linear-gradient(180deg,var(--gold-bright),var(--gold))}
-.bar:hover,.bar:focus{background:var(--berry)}
-.bar span,.bar i{white-space:nowrap;position:absolute;left:50%;transform:translateX(-50%);font-size:12px;color:var(--ink-2);top:calc(100% + 7px);font-style:normal}
-.bar i{top:auto;bottom:calc(100% + 4px);font-weight:800;color:var(--pine)}
+.chart-card h2{margin:0;font-size:17px;font-weight:820}
+#inspect{padding:3px 9px;border-radius:7px;background:var(--tint);color:var(--ink-2);font-size:12.5px;font-weight:720}
+.chart-stage{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:stretch;margin:20px 0 30px}
+#chartY{height:clamp(155px,22vh,250px);display:flex;flex-direction:column;justify-content:space-between;text-align:right;font-size:11px;font-weight:660;color:var(--ink-3);padding-right:2px;user-select:none}
+#chart{height:clamp(155px,22vh,250px);display:flex;gap:clamp(3px,.55vw,10px);align-items:end;border-bottom:1.5px solid var(--rule);background:repeating-linear-gradient(to top,var(--tint) 0 1px,transparent 1px 25%)}
+.bar{flex:1;min-width:0;position:relative;cursor:pointer;background:var(--cobalt);padding:0;border-radius:6px 6px 0 0}
+.bar:last-child{background:var(--red)}
+.bar:hover,.bar:focus{background:var(--green)}
+.bar span,.bar i{white-space:nowrap;position:absolute;left:50%;transform:translateX(-50%);font-size:11.5px;color:var(--ink-2);top:calc(100% + 7px);font-style:normal}
+.bar i{top:auto;bottom:calc(100% + 4px);font-weight:800;color:var(--ink)}
 
-footer.row{margin-top:22px;padding-top:12px;border-top:1px solid var(--line)}
-#status{display:inline-flex;align-items:center;gap:6px;color:var(--pine);font-weight:660}
-#status.err{color:var(--berry)}
-#refresh{background:var(--surface);border:1px solid var(--line);color:var(--pine);padding:8px 14px;font-size:13.5px}
-#refresh:hover{background:var(--pine-soft)}
-#detail{margin-top:16px;background:var(--pine);color:#FFFFFF;padding:10px 18px}
+footer.row{margin-top:20px;padding-top:12px;border-top:1px solid var(--rule)}
+#status{display:inline-flex;align-items:center;gap:6px;color:var(--green);font-weight:680}
+#status.err{color:var(--red)}
+#refresh{background:var(--card);border:1px solid var(--rule);color:var(--ink);padding:8px 14px;font-size:13px}
+#refresh:hover{background:var(--tint)}
+#detail{margin-top:16px;background:var(--ink);color:#FFFFFF;padding:10px 18px}
 #private{margin-top:14px;padding:20px}
-table{border-collapse:collapse;width:100%}td,th{text-align:right;border-bottom:1px solid var(--line);padding:12px 6px}td:first-child,th:first-child{text-align:left}
+table{border-collapse:collapse;width:100%}td,th{text-align:right;border-bottom:1px solid var(--rule);padding:12px 6px}td:first-child,th:first-child{text-align:left}
 
 @media(max-width:720px){
- .board-banner{padding:26px 16px 16px}
+ .board-banner{padding:12px 14px}
+ .banner-art{width:46px;height:46px}
  .grid{grid-template-columns:1fr 1fr;gap:10px}
- .hero{grid-column:1/-1}
- .banner-badge{width:50px;height:50px}
- .banner-badge img{width:42px;height:42px}
- #tabs{width:100%}#tabs button{flex:1;padding:8px 6px;font-size:12.5px}
- .place{grid-template-columns:40px minmax(0,1fr) auto;padding:12px 8px}
+ article.kpi.hero{grid-column:1/-1}
+ #tabs{width:100%}#tabs button{flex:1;padding:7px 6px;font-size:12.5px}
+ .place{grid-template-columns:40px minmax(0,1fr) auto;padding:11px 8px}
  .bar i{font-size:10px}
 }
 </style></head><body><main>
 <header class="board-banner">
-<div class="garland-wrap" aria-hidden="true"><svg class="garland-svg" width="420" height="26" viewBox="0 0 420 26" preserveAspectRatio="xMidYMin slice" fill="none"><path d="M-10 3 Q55 18 120 4 T250 5 T380 4 T430 12" stroke="rgba(255,255,255,.38)" stroke-width="1.4"/><circle class="bulb-a" cx="38" cy="11" r="3.6" fill="#FFD15C"/><circle class="bulb-b" cx="92" cy="9" r="3.3" fill="#FF6B70"/><circle class="bulb-c" cx="152" cy="10" r="3.5" fill="#7BF0BE"/><circle class="bulb-a" cx="212" cy="10" r="3.6" fill="#FFD15C"/><circle class="bulb-b" cx="272" cy="8" r="3.3" fill="#FF6B70"/><circle class="bulb-c" cx="332" cy="10" r="3.5" fill="#7BF0BE"/><circle class="bulb-a" cx="388" cy="8" r="3.6" fill="#FFD15C"/></svg></div>
-<div class="banner-left"><div class="banner-badge"><img src="/assets/xmas-trophy.webp" width="54" height="54" alt=""></div><div><div class="banner-eyebrow">CHRISTMAS EDITION</div><b>전도4부 달란트 현황판</b></div></div>
+<div class="banner-left"><img class="banner-art" src="/assets/xmas-trophy.webp" width="58" height="58" alt=""><div><div class="banner-eyebrow">2026 CHRISTMAS LIVE BOARD</div><b>전도4부 달란트 현황판</b></div></div>
 <div class="banner-actions">
-<button type="button" id="snowBtn" class="banner-btn only-icon" aria-label="눈 효과 전환" title="눈 효과"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M9.5 5.2L12 7.5l2.5-2.3M9.5 18.8L12 16.5l2.5 2.3M5 10.5l2.2-.8-.6-2.3M19 13.5l-2.2.8.6 2.3M19 10.5l-2.2-.8.6-2.3M5 13.5l2.2.8-.6 2.3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-<button type="button" id="soundBtn" class="banner-btn only-icon" aria-label="알림음 전환" title="알림음"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6.5 10a5.5 5.5 0 0 1 11 0c0 4.5 2 6 2 6H4.5s2-1.5 2-6Z" fill="#FFD15C" fill-opacity="0.4" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 19a2 2 0 0 0 4 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+<button type="button" id="snowBtn" class="banner-btn only-icon" aria-label="눈 효과 전환" title="눈 효과"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M9.5 5.2L12 7.5l2.5-2.3M9.5 18.8L12 16.5l2.5 2.3M5 10.5l2.2-.8-.6-2.3M19 13.5l-2.2.8.6 2.3M19 10.5l-2.2-.8.6-2.3M5 13.5l2.2.8-.6 2.3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<button type="button" id="soundBtn" class="banner-btn only-icon" aria-label="알림음 전환" title="알림음"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6.5 10a5.5 5.5 0 0 1 11 0c0 4.5 2 6 2 6H4.5s2-1.5 2-6Z" fill="#FFD447" fill-opacity="0.5" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 19a2 2 0 0 0 4 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
 <button type="button" id="full" class="banner-btn">전체 화면</button>
 <a href="/" class="banner-btn is-wallet">지갑으로 ↗</a>
 </div>
@@ -182,17 +196,17 @@ table{border-collapse:collapse;width:100%}td,th{text-align:right;border-bottom:1
 <div id="goalBox"></div>
 <div class="layout">
 <div class="leaders">
-<div class="heading"><h1><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 5h10v5.5a5 5 0 0 1-10 0V5Z" fill="#FFD15C" fill-opacity="0.55" stroke="#0F5E43" stroke-width="1.85" stroke-linejoin="round"/><path d="M7 7H4.5a2 2 0 0 0-1.9 2.3c.3 1.7 1.7 2.7 4.4 2.7M17 7h2.5a2 2 0 0 1 1.9 2.3c-.3 1.7-1.7 2.7-4.4 2.7" stroke="#0F5E43" stroke-width="1.75" stroke-linecap="round"/><path d="M12 15.5V19M8 20h8" stroke="#0F5E43" stroke-width="1.85" stroke-linecap="round"/></svg>달란트 순위</h1><small>현재 잔액 기준</small></div>
-<section class="card panel"><div id="ranking" role="list" aria-label="달란트 순위">순위를 불러오는 중…</div><small id="rankNote"></small></section>
+<div class="heading"><h1><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 5h10v5.5a5 5 0 0 1-10 0V5Z" fill="#FFD447" fill-opacity="0.55" stroke="#0E6B4B" stroke-width="1.85" stroke-linejoin="round"/><path d="M7 7H4.5a2 2 0 0 0-1.9 2.3c.3 1.7 1.7 2.7 4.4 2.7M17 7h2.5a2 2 0 0 1 1.9 2.3c-.3 1.7-1.7 2.7-4.4 2.7" stroke="#0E6B4B" stroke-width="1.75" stroke-linecap="round"/><path d="M12 15.5V19M8 20h8" stroke="#0E6B4B" stroke-width="1.85" stroke-linecap="round"/></svg>달란트 순위</h1><small>현재 잔액 기준</small></div>
+<section class="card panel"><div id="ranking" role="list" aria-label="달란트 순위">순위를 불러오는 중…</div><small id="rankNote"></small><div class="board-cheer-pad" id="rankPad" hidden><span><b>✦</b> 달란트를 받으면 실시간으로 순위가 올라가요</span><span id="rankMembersBadge"></span></div></section>
 </div>
 <div class="stats">
-<nav><h2><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2.2" fill="#FDECEC" stroke="#D6333B" stroke-width="1.8"/><rect x="3" y="7" width="18" height="3.8" rx="1.3" fill="#D6333B" fill-opacity="0.22" stroke="#D6333B" stroke-width="1.8"/><path d="M12 7v13" stroke="#D6333B" stroke-width="1.8" stroke-linecap="round"/></svg>전체 지급 현황</h2><div id="tabs"><button data-p="7" aria-pressed="false">최근 7일</button><button data-p="30" aria-pressed="false">최근 30일</button><button data-p="all" aria-pressed="true">전체</button></div></nav>
+<nav><h2><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2.2" fill="#FFF1F0" stroke="#E0353B" stroke-width="1.85"/><rect x="3" y="7" width="18" height="3.8" rx="1.2" fill="#FFD447" fill-opacity="0.45" stroke="#E0353B" stroke-width="1.85"/><path d="M12 7v13" stroke="#E0353B" stroke-width="1.85" stroke-linecap="round"/></svg>전체 지급 현황</h2><div id="tabs"><button data-p="7" aria-pressed="false">최근 7일</button><button data-p="30" aria-pressed="false">최근 30일</button><button data-p="all" aria-pressed="true">전체</button></div></nav>
 <div class="grid">
-<article class="kpi hero"><img class="hero-coin-art" src="/assets/xmas-coin.webp" width="64" height="64" alt=""><b id="label">누적 지급 달란트</b><strong id="total">—</strong><small id="today">오늘 지급량 확인 중</small></article>
-<article class="kpi is-berry"><b>지급 횟수</b><strong id="count">—</strong><small id="average">건당 평균 —</small></article>
-<article class="kpi is-gold"><b>받은 부서원</b><strong id="received">—</strong><progress value="0" max="100" id="meter" aria-label="지급받은 부서원 비율"></progress><small id="members">등록 인원 확인 중</small></article>
+<article class="kpi hero"><div class="kpi-main"><b id="label">누적 지급 달란트</b><strong id="total">—</strong><small id="today">오늘 지급량 확인 중</small></div><div class="kpi-stub"><img src="/assets/xmas-coin.webp" width="74" height="74" alt=""></div></article>
+<article class="kpi"><div class="kpi-head-row"><b>지급 횟수</b><span class="kpi-stamp is-cobalt" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M11 3l1.7 5.3L18 10l-5.3 1.7L11 17l-1.7-5.3L4 10l5.3-1.7L11 3Z" fill="#FFD447" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span></div><strong id="count">—</strong><small id="average">건당 평균 —</small></article>
+<article class="kpi"><div class="kpi-head-row"><b>받은 부서원</b><span class="kpi-stamp is-green" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="10" cy="8.5" r="3.2" stroke="currentColor" stroke-width="1.8"/><path d="M4 19c.6-3 2.8-4.7 6-4.7s5.4 1.7 6 4.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span></div><strong id="received">—</strong><progress value="0" max="100" id="meter" aria-label="지급받은 부서원 비율"></progress><small id="members">등록 인원 확인 중</small></article>
 </div>
-<section class="card chart-card"><div class="row"><h2 id="trend">일별 지급량</h2><small id="inspect"></small></div><div id="chart"></div><small id="hint"></small></section>
+<section class="card chart-card"><div class="row"><h2 id="trend">일별 지급량</h2><small id="inspect"></small></div><div class="chart-stage"><div id="chartY" aria-hidden="true"><span>—</span><span>—</span><span>0</span></div><div id="chart"></div></div><small id="hint"></small></section>
 </div>
 </div>
 <footer class="row"><small role="status" id="status">집계 중…</small><button id="refresh">↻ 새로고침</button></footer>
@@ -233,6 +247,8 @@ function drawRanks(d,old,delta){
   }
  }
  put('rankNote',d.ranking.length?(d.named?'동점자는 공동 순위로 표시돼요.':'로그인하면 부서원 이름을 볼 수 있어요.'):'')
+ const pad=$('rankPad')
+ if(pad){pad.hidden=d.ranking.length>4||!d.ranking.length;put('rankMembersBadge',num(d.members)+'명 중 '+num(d.ranking.length)+'명')}
 }
 function render(d){goalCard(d.goal);
  const old=prevBoard&&prevBoard.named===d.named?prevBoard:null
@@ -251,15 +267,17 @@ function render(d){goalCard(d.goal);
   rollTalent($('total'),old.total,d.total,'',delta>0?1900:0)
   for(const [key,suffix] of [['count','건'],['received','명']])if(d[key]!==old[key])rise($(key),old[key],d[key],'',suffix)
   if(d.daily!==old.daily)rise($('today'),old.daily,d.daily,'오늘 +',' 달란트')
-  if(!still())$('total').parentElement.animate([{transform:'scale(1)'},{transform:'scale(1.03)',filter:'brightness(1.18)'},{transform:'scale(1)',filter:'brightness(1)'}],1000)
+  if(!still())$('total').parentElement.animate([{transform:'scale(1)'},{transform:'scale(1.03)',filter:'brightness(1.12)'},{transform:'scale(1)',filter:'brightness(1)'}],1000)
  }
- const long=d.trend.length>7,max=Math.max(1,...d.trend.map(x=>x[1]))
+ const long=d.trend.length>7,max=Math.max(1,...d.trend.map(x=>x[1])),ceil=long?96:84
  put('trend','최근 '+d.trend.length+'일 지급량');put('inspect','단위 · 달란트')
+ const yBox=$('chartY')
+ if(yBox){yBox.replaceChildren();for(const val of [num(max),num(Math.round(max/2)),'0']){const s=document.createElement('span');s.textContent=val;yBox.append(s)}}
  $('chart').replaceChildren()
  d.trend.forEach(([date,n],i)=>{
  const bar=document.createElement('button'),day=date.slice(5).replace('-','/'),desc=day+' · '+num(n)+' 달란트'
- bar.className='bar';bar.style.height=(n?Math.max(3,85*n/max):1.2)+'%';bar.title=desc;bar.setAttribute('aria-label',desc)
- if(!n)bar.style.background='#E6E3DC'
+ bar.className='bar';bar.style.height=(n?Math.max(4,ceil*n/max):1.5)+'%';bar.title=desc;bar.setAttribute('aria-label',desc)
+ if(!n)bar.style.background='#EAE4D7'
  if(!long||i%7===0&&i<27||i===29){const t=document.createElement('span');t.textContent=day;bar.append(t)}
  if(!long&&n&&n<10000){let t=document.createElement('i');t.textContent=num(n);bar.append(t)}
  bar.onclick=bar.onfocus=bar.onmouseenter=()=>put('inspect',desc);$('chart').append(bar)
