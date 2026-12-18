@@ -61,9 +61,15 @@ export async function demo(request,env){
  const send=role==='send'
  return html(start(send?'테스트 지급':username+'님의 지갑')+(send?'<label>받는 사람<select id="target"><option>test</option><option>test2</option><option>test3</option></select></label>':'')+'<small>현재 잔액</small><br><strong id="amount">—</strong><p id="note" role="status">연결 중…</p>'+
  (send?'<form id="give"><label>지급 수량<input type=number required min=1 max=999 value=10 id="qty"></label><div class="row"><button type=button>5</button><button type=button>10</button><button type=button>20</button></div><button id="send" disabled>달란트 보내기</button></form><button id="reset" style="background:white;color:#314766">테스트 초기화</button>':'<p>이 화면을 열어 두면 2초마다 확인해요.</p><button id="sound">알림음 켜기</button>')+
- '<small>시작 잔액은 test 1, test2 5, test3 3달란트예요. 30분 뒤 테스트 화면이 종료돼요.</small><h2>테스트 순위</h2><div id="liveRanks"></div>'+end+effects+`<script>
+ '<small>시작 잔액은 test 1, test2 5, test3 3달란트예요. 30분 뒤 테스트 화면이 종료돼요.</small><h2>테스트 순위</h2><div id="liveRanks"></div><section style="margin-top:18px;background:#edf3ff;border-radius:18px;text-align:center;padding:16px"><b>숫자 효과 미리보기</b><div style="margin:30px 0;font-size:28px;font-weight:800" id="counterSample">10 달란트</div><button type="button" id="previewRoll">10 → 25 → 10 재생</button><small>테스트 잔액은 바뀌지 않아요.</small></section>'+end+effects+`<script>
  const initialBalance=${initial[username]},role='${role}',get=id=>document.getElementById(id)
  let returning=false,prev=null,busy=false,ctx
+ get('previewRoll').onclick=()=>{
+  const btn=get('previewRoll');btn.disabled=true
+  rollTalent(get('counterSample'),10,25,' 달란트')
+  setTimeout(()=>rollTalent(get('counterSample'),25,10,' 달란트'),2200)
+  setTimeout(()=>btn.disabled=false,4400)
+ }
  function enable(){if(window.AudioContext){ctx??=new AudioContext();ctx.resume()}}
  function chime(){if(ctx?.state==='running') [523,659,784,1047].forEach((v,i)=>{const a=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+i*.09;a.frequency.value=v;g.gain.setValueAtTime(.035,t);g.gain.exponentialRampToValueAtTime(.001,t+.45);a.connect(g);g.connect(ctx.destination);a.start(t);a.stop(t+.46)})}
  async function sync(op='view'){
@@ -78,10 +84,10 @@ export async function demo(request,env){
  const diff=d.batch?.amount||0
  const welcome=!prev||returning||d.batch?.count>1
  returning=false
- rise(get('amount'),diff?d.bal-diff:prev?.bal??d.bal,d.bal,'',' 달란트')
+ if(!prev||prev.bal!==d.bal||diff)rollTalent(get('amount'),diff?d.bal-diff:prev?.bal??d.bal,d.bal,' 달란트',diff?4200:op==='give'?2350:0)
  if(!prev||JSON.stringify(prev.users)!==JSON.stringify(d.users)){
   const before=[...document.querySelectorAll('#liveRanks article')].map(el=>el.getBoundingClientRect().top)
-  walletRanks(d.users,'달란트',prev?.reset===d.reset?prev?.users:null,before,role==='receive'?'test':role,diff?4200:op==='give'?2350:0)
+  walletRanks(d.users,'달란트',prev?.users,before,role==='receive'?'test':role,diff?4200:op==='give'?2350:0)
  }
  prev=d
  get('note').textContent='연결됨 · 지급 '+d.count+'회'+(d.count?' · 최근 +'+d.latest:'')
