@@ -7,7 +7,7 @@ const db=new DatabaseSync(':memory:')
 const DB={prepare(sql){let args=[];return {bind(...a){args=a;return this},first(){return db.prepare(sql).get(...args)},run(){return {meta:db.prepare(sql).run(...args)}}}}}
 const origin='https://wallet.example',SETUP_KEY=crypto.randomUUID()
 async function call(op,data={}){
-const res=await app.fetch(new Request(origin+'/api',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({op,...data})}),{DB,SETUP_KEY})
+const res=await app.fetch(new Request(origin+'/api',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({op,token:crypto.randomUUID(),...data})}),{DB,SETUP_KEY})
 assert.equal(res.status,200)
 return res.json()
 }

@@ -1,0 +1,224 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import app from '../worker/app.js';
+
+function createMemEnv() {
+  const db = new DatabaseSync(':memory:');
+  const DB = {
+    prepare(sql) {
+      let args = [];
+      return {
+        bind(...a) {
+          args = a;
+          return this;
+        },
+        first() {
+          return db.prepare(sql).get(...args);
+        },
+        run() {
+          return { meta: db.prepare(sql).run(...args) };
+        }
+      };
+    }
+  };
+  return { DB, SETUP_KEY: 'setup-key-' + crypto.randomUUID() };
+}
+
+test('serves main mobile-first Christmas shell with security headers, valid inline scripts, and no f.id bug', async () => {
+  const res = await app.fetch(new Request('https://wallet.example/'), {});
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('content-type'), 'text/html;charset=utf-8');
+  assert.equal(res.headers.get('cache-control'), 'no-store');
+  assert.equal(res.headers.get('x-frame-options'), 'DENY');
+  assert.equal(res.headers.get('referrer-policy'), 'no-referrer');
+  assert.equal(res.headers.get('x-robots-tag'), 'noindex');
+
+  const html = await res.text();
+  assert.match(html, /성탄절 에디션/);
+  assert.match(html, /#0F5E43/);
+  assert.match(html, /#D6333B/);
+  assert.match(html, /\/assets\/xmas-coin\.webp/);
+  assert.match(html, /<canvas id="snow-canvas"/);
+  assert.match(html, /<main id="app"/);
+  assert.match(html, /<div id="modal-root"><\/div>/);
+  assert.match(html, /<div id="toast" role="status"/);
+
+  const scriptMatches = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+  assert.equal(scriptMatches.length, 3, 'Expected effects, goals, and client inline scripts');
+  for (const [, body] of scriptMatches) {
+    assert.doesNotThrow(() => new Function(body), 'Every inline script must parse cleanly');
+  }
+
+  const clientScript = scriptMatches[2][1];
+  assert.match(clientScript, /getAttribute\('id'\)/, 'Must read form id safely via getAttribute');
+  assert.doesNotMatch(clientScript, /\bf\.id\b/, 'Must never use unguarded f.id due to <select name="id"> shadowing');
+});
+
+test('serves widescreen desktop Christmas status board (/board) and demo hook compatibility (/test)', async () => {
+  const boardRes = await app.fetch(new Request('https://wallet.example/board'), {});
+  assert.equal(boardRes.status, 200);
+  assert.equal(boardRes.headers.get('x-frame-options'), 'DENY');
+  const boardHtml = await boardRes.text();
+  assert.match(boardHtml, /전도4부 달란트 현황판/);
+  assert.match(boardHtml, /id="ranking"/);
+  assert.match(boardHtml, /id="chart"/);
+  assert.match(boardHtml, /id="goalBox"/);
+  assert.match(boardHtml, /id="tabs"/);
+  assert.match(boardHtml, /id="full"/);
+  assert.match(boardHtml, /\/assets\/xmas-trophy\.webp/);
+  assert.match(boardHtml, /xmasSnow/);
+  for (const [, body] of boardHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
+    assert.doesNotThrow(() => new Function(body), 'Board inline script must parse cleanly');
+  }
+
+  const demoRes = await app.fetch(new Request('https://wallet.example/test'), {});
+  assert.equal(demoRes.status, 200);
+  const demoHtml = await demoRes.text();
+  assert.match(demoHtml, /\/assets\/xmas-gift\.webp/);
+
+  const formBody = new URLSearchParams({ user: 'test', pass: 'test' });
+  const demoBoardRes = await app.fetch(
+    new Request('https://wallet.example/test/board', {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: formBody.toString()
+    }),
+    {}
+  );
+  assert.equal(demoBoardRes.status, 200);
+  const demoBoardHtml = await demoBoardRes.text();
+  assert.match(demoBoardHtml, /테스트 현황판/);
+  assert.match(demoBoardHtml, /\/test\/api\?period=/);
+  assert.doesNotMatch(demoBoardHtml, /\/board\/data\?period=/);
+});
+
+test('serves bundled Christmas WebP illustrations and legacy /wallet-3d-v1.webp', async () => {
+  const routes = [
+    '/assets/xmas-coin.webp',
+    '/assets/xmas-gift.webp',
+    '/assets/xmas-trophy.webp',
+    '/wallet-3d-v1.webp'
+  ];
+
+  for (const path of routes) {
+    const res = await app.fetch(new Request('https://wallet.example' + path), {});
+    assert.equal(res.status, 200, `${path} should return 200`);
+    assert.equal(res.headers.get('content-type'), 'image/webp');
+    const buf = Buffer.from(await res.arrayBuffer());
+    assert.equal(buf.subarray(0, 4).toString('ascii'), 'RIFF', `${path} must start with RIFF`);
+    assert.equal(buf.subarray(8, 12).toString('ascii'), 'WEBP', `${path} must contain WEBP signature`);
+  }
+
+  const missingAsset = await app.fetch(new Request('https://wallet.example/assets/does-not-exist.webp'), {});
+  assert.equal(missingAsset.status, 404);
+});
+
+test('supports full talent-wallet-db API lifecycle: setup, preset, item, goal, batch give, redeem, fulfill, role, 8-digit reset, void, export, idempotency, and /board/data', async () => {
+  const env = createMemEnv();
+  const origin = 'https://wallet.example';
+
+  async function api(op, data = {}, token = crypto.randomUUID()) {
+    const res = await app.fetch(
+      new Request(origin + '/api', {
+        method: 'POST',
+        headers: { origin, 'content-type': 'application/json' },
+        body: JSON.stringify({ op, token, ...data })
+      }),
+      env
+    );
+    assert.equal(res.status, 200);
+    return res.json();
+  }
+
+  // Initialize table via /api view and check empty board waiting state
+  const initView = await api('view');
+  assert.equal(initView.setup, true);
+  const emptyBoard = await (await app.fetch(new Request(origin + '/board/data'), env)).json();
+  assert.equal(emptyBoard.waiting, true);
+
+  // Admin setup
+  const pass = 'StrongPass!123';
+  const admin = await api('setup', { name: '관리자김', confirm: '관리자김', p: pass, repeat: pass, code: env.SETUP_KEY });
+  assert.ok(admin.key);
+  assert.equal(admin.admin, true);
+
+  // Add two members
+  const m1Add = await api('add', { key: admin.key, name: '이서연', pin: '0221' });
+  const m2Add = await api('add', { key: admin.key, name: '박지훈', pin: '0514' });
+  const id1 = m1Add.users.find((u) => u.name === '이서연').id;
+  const id2 = m2Add.users.find((u) => u.name === '박지훈').id;
+
+  // Activate both members
+  const v1 = await api('verify', { name: '이서연', pin: '0221' });
+  assert.equal(v1.verified, true);
+  const s1 = await api('activate', { name: '이서연', pin: '0221', confirm: '이서연', p: pass, repeat: pass });
+  assert.ok(s1.key);
+
+  const s2 = await api('activate', { name: '박지훈', pin: '0514', confirm: '박지훈', p: pass, repeat: pass });
+  assert.ok(s2.key);
+
+  // Preset, item, goal
+  const withPreset = await api('preset', { key: admin.key, msg: '성탄 암송', n: 15 });
+  assert.ok(withPreset.presets.some((x) => x.label === '성탄 암송' && x.n === 15));
+
+  const withItem = await api('item', { key: admin.key, msg: '성탄 텀블러', n: 20 });
+  const itemId = withItem.items.find((x) => x.label === '성탄 텀블러').id;
+
+  const withGoal = await api('goal', { key: admin.key, n: 100, msg: '간식 파티' });
+  assert.equal(withGoal.goal.target, 100);
+  assert.equal(withGoal.goal.label, '간식 파티');
+
+  // Role assignment (staff)
+  const roleRes = await api('role', { key: admin.key, id: id1, role: '조장' });
+  assert.equal(roleRes.users.find((u) => u.id === id1).staff, '조장');
+
+  // Multi-recipient give + idempotency token check
+  const fixedToken = crypto.randomUUID();
+  const giveRes = await api('give', { key: admin.key, ids: [id1, id2], n: 25, msg: '메리 크리스마스' }, fixedToken);
+  assert.equal(giveRes.sent, 2);
+  const dupRes = await api('give', { key: admin.key, ids: [id1, id2], n: 25, msg: '메리 크리스마스' }, fixedToken);
+  assert.ok(dupRes.error);
+
+  // Member redeems item & receives award batch
+  const mView = await api('view', { key: s1.key, claimAwards: true });
+  assert.equal(mView.bal, 25);
+  assert.equal(mView.canGive, true);
+  assert.equal(mView.batch.amount, 25);
+
+  const redeemRes = await api('redeem', { key: s1.key, id: itemId, n: 20 });
+  assert.equal(redeemRes.bal, 5);
+  const orderId = redeemRes.orders[0].id;
+
+  // Admin fulfills order
+  const fulfillRes = await api('fulfill', { key: admin.key, id: orderId });
+  assert.equal(fulfillRes.orders.find((o) => o.id === orderId).state, '전달 완료');
+
+  // Void payout on member 2
+  const logRef = fulfillRes.logs.find((l) => l.name === '박지훈').ref;
+  const voidRes = await api('void', { key: admin.key, id: logRef, msg: '정정 테스트' });
+  assert.equal(voidRes.users.find((u) => u.id === id2).bal, 0);
+  assert.ok(voidRes.logs.find((l) => l.ref === logRef).voided);
+
+  // Reset password -> 8-digit PIN -> verify & activate
+  const resetRes = await api('reset', { key: admin.key, id: id1 });
+  assert.match(resetRes.temporary, /^\d{8}$/);
+  assert.equal(resetRes.users.find((u) => u.id === id1).staff, undefined);
+  const reVerify = await api('verify', { name: '이서연', pin: resetRes.temporary });
+  assert.equal(reVerify.verified, true);
+  const reActivate = await api('activate', { name: '이서연', pin: resetRes.temporary, confirm: '이서연', p: 'NewPass!9876', repeat: 'NewPass!9876' });
+  assert.ok(reActivate.key);
+
+  // Export & /board/data check
+  const exported = await api('export', { key: admin.key });
+  assert.ok(exported.logs.length >= 2);
+  assert.equal(exported.orders.length, 1);
+
+  const boardData = await (
+    await app.fetch(new Request(origin + '/board/data?period=7', { headers: { 'X-Board-View': 'test-viewer' } }), env)
+  ).json();
+  assert.equal(boardData.total, 25);
+  assert.equal(boardData.goal.target, 100);
+  assert.equal(boardData.ranking.length, 1);
+  assert.equal(boardData.ranking[0].balance, 5);
+});

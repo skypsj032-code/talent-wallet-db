@@ -60,80 +60,144 @@ export async function board(request,env){
   return reply(result)
  }catch{return reply({},503)}
 }
-const page=`<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>달란트 현황판</title>
+const page=`<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>전도4부 달란트 현황판 · 성탄절 에디션</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f3f5f9;color:#162641;font:16px/1.5 Pretendard,system-ui,sans-serif;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
-main{max-width:1200px;margin:auto;padding:30px 4%}header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}a{color:inherit;text-decoration:none}b{font-weight:750}button,a{cursor:pointer;font:inherit;border:none;border-radius:10px;background:white;padding:9px 14px;color:#314462}button[aria-pressed=true]{background:#172e51;color:white}button:focus-visible,a:focus-visible{outline:3px solid #cf8514}
-h1{font-size:clamp(26px,4vw,42px);margin:4px 0}h2{font-size:19px;margin:0}small,.muted{font-size:14px;color:#586b86}nav{margin:26px 0 18px}nav div{background:white;border-radius:13px;padding:4px}
-.grid{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:16px}
-section,article{background:white;border:1px solid #e4e9f2;border-radius:22px;padding:clamp(16px,2.5vw,30px);min-width:0}
-section{margin-top:16px}article strong{display:block;font-size:clamp(30px,4vw,52px);line-height:1.45;overflow-wrap:anywhere}
-.hero{background:radial-gradient(ellipse at right top,#355786,transparent 65%),#102546;color:white;border:none}.hero small{color:#ffda8f}
-progress{width:100%;height:12px;accent-color:#177b68}#chart{height:235px;display:flex;gap:clamp(2px,1vw,16px);align-items:end;border-bottom:1px solid #d7dfeb;background:repeating-linear-gradient(to top,#edf1f6 0 1px,transparent 1px 25%);margin:28px 0 38px}
-.bar{flex:1;min-width:0;position:relative;cursor:pointer;background:#31598c;padding:0;border-radius:7px 7px 0 0}.bar:last-child{background:#d79933}.bar:hover,.bar:focus{background:#168575}.bar span,.bar i{white-space:nowrap;position:absolute;left:50%;transform:translateX(-50%);font:13px system-ui;color:#50647e;top:calc(100% + 6px)}.bar i{top:auto;bottom:calc(100% + 3px);font-weight:bold}
-table{border-collapse:collapse;width:100%}td,th{text-align:right;border-bottom:1px solid #edf1f6;padding:12px 4px}td:first-child,th:first-child{text-align:left}
-footer{margin:20px 0}#status{color:#116854}#status.err{color:#a43928}
-@media(max-width:720px){main{padding:18px 4%}.grid{grid-template-columns:1fr 1fr;gap:10px}.hero{grid-column:1/-1}.row{gap:6px}button,a{font-size:14px;padding:9px 10px}#chart{height:160px;gap:3px}.bar i{font-size:11px}small{font-size:13px}nav{margin:16px 0}article strong{font-size:28px}.hero strong{font-size:40px}}
-main{max-width:1640px;padding:clamp(16px,3vw,46px) clamp(12px,3vw,52px)}.layout{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;margin-top:24px}.layout>*{min-width:0}
-.heading,nav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 14px;min-height:48px}
-h1,nav h2{font-size:clamp(22px,2vw,32px);margin:0}.panel{padding:14px;margin:0}.panel>small{display:block;padding:12px 6px 2px}
-#ranking{overflow:auto;max-height:clamp(250px,54vh,640px);scrollbar-width:thin}
-.place{display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:10px;border-bottom:1px solid #e9edf4;padding:15px 7px;font-size:clamp(15px,1.15vw,20px)}
-.place b{overflow-wrap:anywhere}.place strong{font-size:1.15em}.place em{font-style:normal;font-weight:750;text-align:center;background:#edf2fa;border-radius:12px;padding:7px 0;font-size:14px}
-.place:first-child{background:linear-gradient(110deg,#112541,#284b70);color:white;border-radius:14px;padding:22px 10px;border:0}
-.place[data-r="1"] em{background:#ffde93;color:#50330a}.place[data-r="2"] em{background:#dae2ed;color:#3e536d}.place[data-r="3"] em{background:#f8dfcd;color:#794522}
-.place:first-child strong{color:#ffde93}.empty{padding:34px 8px;text-align:center;color:#61728c}
-.grid{gap:clamp(8px,1vw,18px);grid-template-columns:minmax(0,1.25fr) repeat(2,minmax(0,1fr))}article{padding:clamp(12px,1.35vw,22px)}article strong{font-size:clamp(25px,2.35vw,42px)}#chart{gap:clamp(2px,.45vw,8px);height:clamp(165px,26vh,340px)}
-#tabs{display:flex;max-width:100%}#tabs button{padding:9px clamp(7px,1.1vw,16px);white-space:nowrap}
-@media(min-width:960px){.layout{grid-template-columns:minmax(320px, .56fr) minmax(0,1fr)}#ranking{max-height:clamp(460px,62vh,840px)}}
-@media(max-width:720px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.heading,nav{min-height:0}.layout{margin-top:20px}.panel{padding:10px}.place{padding:12px 5px}.hero strong{font-size:34px}header button,header a{padding:8px;font-size:13px}#chart{gap:2px}.bar i{font-size:10px}}
-@media(max-width:410px){#tabs{width:100%}#tabs button{flex:1}.place{grid-template-columns:34px minmax(0,1fr) auto;gap:6px}.place strong{font-size:15px}section{padding:12px}.bar i{font-size:9px}}
-:root{--ink:#162f29;--pine:#105944;--line:#e0e7df;--muted:#5b7069;--paper:#f6f7f1;--gold:#ffda79}
-html body{background:var(--paper);color:var(--ink);font-family:Pretendard,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;word-break:keep-all;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
-body h1,body h2{letter-spacing:-.055em;line-height:1.3}body button,body a{transition:background-color .16s,box-shadow .16s,transform .16s}body button:active{transform:scale(.98)}
-body button:focus-visible,body a:focus-visible,body input:focus,body select:focus{outline:3px solid #4abb9470;outline-offset:2px}
-body input,body select{background:#fbfcf9;color:var(--ink);border:1px solid #d6e1d9;border-radius:13px;padding:14px;min-height:49px;font-size:16px}
-body input[type=checkbox]{min-height:0}body input::placeholder{color:#83918a}
-body section,body .stats article{background:white;border:1px solid var(--line);border-radius:22px;box-shadow:0 5px 16px #16392d04}
-body button{background:var(--pine);color:white;font-weight:700;border-radius:13px}body button:hover:not(:disabled){filter:brightness(1.07)}
-body p,body small,body .muted{color:var(--muted);line-height:1.6}
-body header{font-weight:800;color:var(--pine)}body header button,body header a,body #refresh{background:white;color:var(--pine);border:1px solid var(--line);border-radius:12px}
-body .hero,body aside,body .place[data-r="1"]{background:radial-gradient(ellipse at 95% 10%,#247963,transparent 70%),#0c483c;color:white}
-body .hero small,body aside small,body .place[data-r="1"] strong{color:var(--gold)}
-body .art{position:absolute;width:190px;right:12px;top:50%;transform:translateY(-50%);pointer-events:none}
-body #rankFlash{background:#103f35}
+:root{--bg:#FAF8F3;--surface:#FFFFFF;--surface-2:#F3F1EC;--line:#E6E3DC;--ink:#17201C;--ink-2:#525B56;--ink-3:#838B86;--pine:#0F5E43;--pine-deep:#0B3D2C;--pine-soft:#E5F4ED;--berry:#D6333B;--berry-soft:#FDECEC;--gold:#D98B0A;--gold-bright:#FFD15C;--gold-soft:#FFF5D6;--gold-ink:#7F4E00}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background-color:var(--bg);background-image:radial-gradient(ellipse 65% 45% at 8% 0%,rgba(15,94,67,.09),transparent 65%),radial-gradient(ellipse 60% 42% at 92% 6%,rgba(217,139,10,.08),transparent 65%),radial-gradient(ellipse 65% 45% at 85% 98%,rgba(214,51,59,.07),transparent 65%);color:var(--ink);font:15.5px/1.55 'Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR',system-ui,sans-serif;letter-spacing:-.025em;font-variant-numeric:tabular-nums;word-break:keep-all}
+main{position:relative;z-index:2;max-width:1520px;margin:0 auto;padding:clamp(14px,2.2vw,28px) clamp(14px,3vw,44px) 44px}
+a{color:inherit;text-decoration:none}
+button,a.btn-link{cursor:pointer;font:inherit;border:none;border-radius:999px;padding:9px 14px;font-weight:700;transition:transform .15s,background-color .18s,filter .18s}
+button:active{transform:scale(.98)}
+button:focus-visible,a:focus-visible{outline:2.5px solid var(--gold-bright);outline-offset:2px}
 
-body main{max-width:1520px;padding-top:22px}header{border-bottom:1px solid #d8e3da;padding-bottom:18px}header b{font-size:20px}header a{font-size:15px}body header a{background:#105944;color:white}
-body .heading h1,body nav h2{font-size:clamp(22px,2.1vw,32px);margin:0}
-body .panel{padding:16px}body .empty{color:#537467;padding:34px 6px 54px;font-size:15px}
-body .empty:before{content:"";display:block;width:180px;height:145px;margin:0 auto 18px;background:center / contain no-repeat url("/wallet-3d-v1.webp")}
-body .place{border-color:var(--line);padding:16px 8px}body .place[data-r="1"]{border-radius:15px;padding:20px 11px;margin-bottom:6px}
-body .place em{background:#edf4ee;color:var(--pine)}body .place strong{color:var(--pine)}
-body .place[data-r="1"] em{background:#ffda79;color:#61420e}
-body #tabs{padding:4px;border-radius:14px;gap:2px;background:#e7ede5}
-body #tabs button{font-size:14px;font-weight:650;color:#526a60;background:transparent;padding:9px 12px;border-radius:11px}
-body #tabs button[aria-pressed=true]{background:#fff;box-shadow:0 2px 6px #132d2512;color:#104f3f}
-body .stats article.hero{background:radial-gradient(ellipse at top right,#216e57,transparent 75%),#104336;color:white}
-body .hero strong,body .hero b{color:white}body .hero small{color:#ffdc83}body #meter{accent-color:#1a8964}
-body .bar{background:#309577}body .bar:last-child{background:#eeb548}body #chart{background:repeating-linear-gradient(to top,#e7ede8 0 1px, transparent 1px 25%)}
-body #detail{color:#fff}body .stats .row h2{font-size:20px}body .stats section{padding:clamp(14px,2vw,28px)}
-@media(max-width:720px){body header b{font-size:16px}body header button,body header a{padding:9px;font-size:13px}body .empty{padding:14px 0 18px}body .empty:before{width:106px;height:85px;margin-bottom:10px}body .panel{padding:12px}body .layout{gap:6px}body #tabs button{padding:7px 10px}body .place{padding:12px 6px}body .heading{margin-bottom:12px}}
-</style>
-<main>
-<header><b>✦ 전도4부 달란트</b><div><button id="full">전체 화면</button> <a href="/">지갑으로 ↗</a></div></header>
-<div id="goalBox"></div><div class="layout"><div class="leaders">
-<div class="heading"><h1>달란트 순위</h1><small>현재 잔액 기준</small></div>
-<section class="panel"><div id="ranking" role="list" aria-label="달란트 순위">순위를 불러오는 중…</div><small id="rankNote"></small></section></div>
-<div class="stats"><nav><h2>전체 지급 현황</h2><div id="tabs"><button data-p="7" aria-pressed="false">최근 7일</button><button data-p="30" aria-pressed="false">최근 30일</button><button data-p="all" aria-pressed="true">전체</button></div></nav>
-<div class="grid">
-<article class="hero"><b id="label">누적 지급 달란트</b><strong id="total">—</strong><small id="today">오늘 지급량 확인 중</small></article>
-<article><b>지급 횟수</b><strong id="count">—</strong><small id="average">건당 평균 —</small></article>
-<article><b>받은 부서원</b><strong id="received">—</strong><progress value="0" max="100" id="meter" aria-label="지급받은 부서원 비율"></progress><br><small id="members">등록 인원 확인 중</small></article>
+/* Top Festive Pine Banner Header */
+.board-banner{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:24px 24px 16px;border-radius:26px;background:linear-gradient(122deg,#093626 0%,#0F5E43 52%,#197452 100%);color:#FFFFFF;box-shadow:0 16px 36px -14px rgba(11,61,44,.38);margin-bottom:14px}
+.banner-left{display:flex;align-items:center;gap:14px;min-width:0}
+.banner-badge{width:58px;height:58px;border-radius:999px;background:rgba(255,255,255,.95);border:2px solid rgba(255,209,92,.62);box-shadow:0 8px 20px rgba(0,0,0,.22);display:grid;place-items:center;flex-shrink:0;overflow:hidden}
+.banner-badge img{width:48px;height:48px;object-fit:contain}
+.banner-eyebrow{font-size:11px;font-weight:780;letter-spacing:.16em;color:var(--gold-bright);margin-bottom:2px}
+.banner-left b{display:block;font-size:clamp(20px,2.3vw,27px);font-weight:830;letter-spacing:-.035em;line-height:1.18}
+.banner-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.banner-btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);color:#FFFFFF;font-size:13.5px;font-weight:680}
+.banner-btn:hover{background:rgba(255,255,255,.24)}
+.banner-btn.only-icon{width:36px;padding:0;justify-content:center}
+.banner-btn.is-off{opacity:.6}
+.banner-btn.is-wallet{background:var(--gold-bright);border-color:var(--gold-bright);color:#17201C;font-weight:780}
+.banner-btn.is-wallet:hover{filter:brightness(1.06)}
+.banner-btn svg{width:17px;height:17px;flex-shrink:0}
+
+/* Layout Grid */
+.layout{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;margin-top:6px}.layout>*{min-width:0}
+@media(min-width:980px){.layout{grid-template-columns:minmax(360px,.52fr) minmax(0,1fr)}}
+.heading,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 10px;min-height:38px}
+.heading h1,nav h2{font-size:clamp(20px,1.9vw,26px);font-weight:820;letter-spacing:-.035em;margin:0;display:inline-flex;align-items:center;gap:8px}
+.heading h1 svg,nav h2 svg{width:23px;height:23px;flex-shrink:0}
+small,.muted{font-size:13.5px;color:var(--ink-2)}
+
+/* Leaderboard Panel */
+section.card,article.kpi{background:var(--surface);border:1px solid var(--line);border-radius:24px;box-shadow:0 1px 2px rgba(23,32,28,.04),0 10px 28px -12px rgba(23,32,28,.08);min-width:0}
+.panel{padding:16px}
+.panel>small{display:block;padding:10px 4px 2px}
+#ranking{overflow:auto;max-height:clamp(260px,54vh,700px);scrollbar-width:thin}
+@media(min-width:980px){#ranking{max-height:clamp(420px,56vh,760px)}}
+.place{display:grid;grid-template-columns:46px minmax(0,1fr) auto;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:12px 10px;font-size:clamp(15px,1.15vw,18.5px);border-radius:14px;margin:2px 0}
+.place:last-child{border-bottom:none}
+.place b{overflow-wrap:anywhere;font-weight:720}
+.place strong{font-size:1.1em;font-weight:780;color:var(--gold-ink)}
+.place em{font-style:normal;font-weight:800;text-align:center;background:var(--surface-2);color:var(--ink-2);border-radius:999px;padding:5px 0;font-size:13px}
+.place[data-r="1"]{background:linear-gradient(122deg,#093626,#0F5E43);color:#FFFFFF;padding:17px 12px;margin-bottom:6px;border:0;box-shadow:0 10px 24px -10px rgba(11,61,44,.42)}
+.place[data-r="1"] em{background:var(--gold-bright);color:#17201C}
+.place[data-r="1"] strong{color:var(--gold-bright)}
+.place[data-r="2"]{background:#EEF8F3;border-bottom-color:transparent}
+.place[data-r="2"] em{background:var(--pine);color:#FFFFFF}
+.place[data-r="3"]{background:#FDF2F2;border-bottom-color:transparent}
+.place[data-r="3"] em{background:var(--berry);color:#FFFFFF}
+.empty{padding:36px 12px;text-align:center;color:var(--ink-2);font-size:15px}
+.empty:before{content:"";display:block;width:130px;height:130px;margin:0 auto 14px;background:center/contain no-repeat url("/assets/xmas-trophy.webp")}
+
+/* Right Stats Column */
+#tabs{display:inline-flex;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:4px;gap:3px;max-width:100%}
+#tabs button{background:transparent;color:var(--ink-2);font-size:13.5px;font-weight:680;padding:7px 13px;white-space:nowrap}
+#tabs button[aria-pressed=true]{background:var(--pine);color:#FFFFFF;box-shadow:0 2px 8px rgba(15,94,67,.28)}
+.grid{display:grid;gap:14px;grid-template-columns:minmax(0,1.28fr) repeat(2,minmax(0,1fr))}
+article.kpi{padding:clamp(13px,1.5vw,20px)}
+article.kpi b{font-size:13.5px;color:var(--ink-2);font-weight:720}
+article.kpi strong{display:block;font-size:clamp(25px,2.3vw,40px);font-weight:840;letter-spacing:-.03em;line-height:1.22;margin:5px 0 3px;overflow-wrap:anywhere}
+article.kpi.is-berry{border-top:4px solid var(--berry)}
+article.kpi.is-gold{border-top:4px solid var(--gold)}
+article.kpi.hero{position:relative;overflow:hidden;background:linear-gradient(125deg,#093626 0%,#0F5E43 58%,#197452 100%);color:#FFFFFF;border:none;box-shadow:0 14px 32px -14px rgba(11,61,44,.42);padding-right:84px}
+article.kpi.hero b{color:rgba(255,255,255,.86)}
+article.kpi.hero strong{color:#FFFFFF}
+article.kpi.hero small{color:var(--gold-bright);font-weight:720}
+.hero-coin-art{position:absolute;right:14px;top:50%;transform:translateY(-50%);width:62px;height:62px;object-fit:contain;background:rgba(255,255,255,.94);border:2px solid rgba(255,209,92,.55);border-radius:999px;padding:4px;pointer-events:none}
+progress#meter{display:block;width:100%;height:10px;margin:8px 0 4px;appearance:none;-webkit-appearance:none;border:none;border-radius:999px;background:var(--surface-2);overflow:hidden}
+progress#meter::-webkit-progress-bar{background:var(--surface-2);border-radius:999px}
+progress#meter::-webkit-progress-value{background:linear-gradient(90deg,var(--pine),var(--gold));border-radius:999px}
+progress#meter::-moz-progress-bar{background:linear-gradient(90deg,var(--pine),var(--gold));border-radius:999px}
+
+/* Daily Chart */
+.chart-card{margin-top:14px;padding:clamp(14px,1.8vw,22px)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.chart-card h2{margin:0;font-size:17.5px;font-weight:780}
+#chart{height:clamp(150px,22vh,250px);display:flex;gap:clamp(3px,.55vw,10px);align-items:end;border-bottom:1.5px solid var(--line);background:repeating-linear-gradient(to top,var(--surface-2) 0 1px,transparent 1px 25%);margin:20px 0 30px}
+.bar{flex:1;min-width:0;position:relative;cursor:pointer;background:linear-gradient(180deg,#177E5A,var(--pine));padding:0;border-radius:8px 8px 0 0}
+.bar:last-child{background:linear-gradient(180deg,var(--gold-bright),var(--gold))}
+.bar:hover,.bar:focus{background:var(--berry)}
+.bar span,.bar i{white-space:nowrap;position:absolute;left:50%;transform:translateX(-50%);font-size:12px;color:var(--ink-2);top:calc(100% + 7px);font-style:normal}
+.bar i{top:auto;bottom:calc(100% + 4px);font-weight:800;color:var(--pine)}
+
+footer.row{margin-top:22px;padding-top:12px;border-top:1px solid var(--line)}
+#status{display:inline-flex;align-items:center;gap:6px;color:var(--pine);font-weight:660}
+#status.err{color:var(--berry)}
+#refresh{background:var(--surface);border:1px solid var(--line);color:var(--pine);padding:8px 14px;font-size:13.5px}
+#refresh:hover{background:var(--pine-soft)}
+#detail{margin-top:16px;background:var(--pine);color:#FFFFFF;padding:10px 18px}
+#private{margin-top:14px;padding:20px}
+table{border-collapse:collapse;width:100%}td,th{text-align:right;border-bottom:1px solid var(--line);padding:12px 6px}td:first-child,th:first-child{text-align:left}
+
+@media(max-width:720px){
+ .board-banner{padding:26px 16px 16px}
+ .grid{grid-template-columns:1fr 1fr;gap:10px}
+ .hero{grid-column:1/-1}
+ .banner-badge{width:50px;height:50px}
+ .banner-badge img{width:42px;height:42px}
+ #tabs{width:100%}#tabs button{flex:1;padding:8px 6px;font-size:12.5px}
+ .place{grid-template-columns:40px minmax(0,1fr) auto;padding:12px 8px}
+ .bar i{font-size:10px}
+}
+</style></head><body><main>
+<header class="board-banner">
+<div class="garland-wrap" aria-hidden="true"><svg class="garland-svg" width="420" height="26" viewBox="0 0 420 26" preserveAspectRatio="xMidYMin slice" fill="none"><path d="M-10 3 Q55 18 120 4 T250 5 T380 4 T430 12" stroke="rgba(255,255,255,.38)" stroke-width="1.4"/><circle class="bulb-a" cx="38" cy="11" r="3.6" fill="#FFD15C"/><circle class="bulb-b" cx="92" cy="9" r="3.3" fill="#FF6B70"/><circle class="bulb-c" cx="152" cy="10" r="3.5" fill="#7BF0BE"/><circle class="bulb-a" cx="212" cy="10" r="3.6" fill="#FFD15C"/><circle class="bulb-b" cx="272" cy="8" r="3.3" fill="#FF6B70"/><circle class="bulb-c" cx="332" cy="10" r="3.5" fill="#7BF0BE"/><circle class="bulb-a" cx="388" cy="8" r="3.6" fill="#FFD15C"/></svg></div>
+<div class="banner-left"><div class="banner-badge"><img src="/assets/xmas-trophy.webp" width="54" height="54" alt=""></div><div><div class="banner-eyebrow">CHRISTMAS EDITION</div><b>전도4부 달란트 현황판</b></div></div>
+<div class="banner-actions">
+<button type="button" id="snowBtn" class="banner-btn only-icon" aria-label="눈 효과 전환" title="눈 효과"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M9.5 5.2L12 7.5l2.5-2.3M9.5 18.8L12 16.5l2.5 2.3M5 10.5l2.2-.8-.6-2.3M19 13.5l-2.2.8.6 2.3M19 10.5l-2.2-.8.6-2.3M5 13.5l2.2.8-.6 2.3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<button type="button" id="soundBtn" class="banner-btn only-icon" aria-label="알림음 전환" title="알림음"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6.5 10a5.5 5.5 0 0 1 11 0c0 4.5 2 6 2 6H4.5s2-1.5 2-6Z" fill="#FFD15C" fill-opacity="0.4" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 19a2 2 0 0 0 4 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+<button type="button" id="full" class="banner-btn">전체 화면</button>
+<a href="/" class="banner-btn is-wallet">지갑으로 ↗</a>
 </div>
-<section><div class="row"><h2 id="trend">일별 지급량</h2><small id="inspect"></small></div><div id="chart"></div><small id="hint"></small></section>
-</div></div><footer class="row"><small role="status" id="status">집계 중…</small><button id="refresh">↻ 새로고침</button></footer>
+</header>
+<div id="goalBox"></div>
+<div class="layout">
+<div class="leaders">
+<div class="heading"><h1><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 5h10v5.5a5 5 0 0 1-10 0V5Z" fill="#FFD15C" fill-opacity="0.55" stroke="#0F5E43" stroke-width="1.85" stroke-linejoin="round"/><path d="M7 7H4.5a2 2 0 0 0-1.9 2.3c.3 1.7 1.7 2.7 4.4 2.7M17 7h2.5a2 2 0 0 1 1.9 2.3c-.3 1.7-1.7 2.7-4.4 2.7" stroke="#0F5E43" stroke-width="1.75" stroke-linecap="round"/><path d="M12 15.5V19M8 20h8" stroke="#0F5E43" stroke-width="1.85" stroke-linecap="round"/></svg>달란트 순위</h1><small>현재 잔액 기준</small></div>
+<section class="card panel"><div id="ranking" role="list" aria-label="달란트 순위">순위를 불러오는 중…</div><small id="rankNote"></small></section>
+</div>
+<div class="stats">
+<nav><h2><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2.2" fill="#FDECEC" stroke="#D6333B" stroke-width="1.8"/><rect x="3" y="7" width="18" height="3.8" rx="1.3" fill="#D6333B" fill-opacity="0.22" stroke="#D6333B" stroke-width="1.8"/><path d="M12 7v13" stroke="#D6333B" stroke-width="1.8" stroke-linecap="round"/></svg>전체 지급 현황</h2><div id="tabs"><button data-p="7" aria-pressed="false">최근 7일</button><button data-p="30" aria-pressed="false">최근 30일</button><button data-p="all" aria-pressed="true">전체</button></div></nav>
+<div class="grid">
+<article class="kpi hero"><img class="hero-coin-art" src="/assets/xmas-coin.webp" width="64" height="64" alt=""><b id="label">누적 지급 달란트</b><strong id="total">—</strong><small id="today">오늘 지급량 확인 중</small></article>
+<article class="kpi is-berry"><b>지급 횟수</b><strong id="count">—</strong><small id="average">건당 평균 —</small></article>
+<article class="kpi is-gold"><b>받은 부서원</b><strong id="received">—</strong><progress value="0" max="100" id="meter" aria-label="지급받은 부서원 비율"></progress><small id="members">등록 인원 확인 중</small></article>
+</div>
+<section class="card chart-card"><div class="row"><h2 id="trend">일별 지급량</h2><small id="inspect"></small></div><div id="chart"></div><small id="hint"></small></section>
+</div>
+</div>
+<footer class="row"><small role="status" id="status">집계 중…</small><button id="refresh">↻ 새로고침</button></footer>
 <button hidden id="detail">관리자용 개인별 집계 열기</button>
-<section hidden id="private"><h2>개인별 지급 현황</h2><p class="muted">관리자 전용 · 화면 공유 전에 닫아 주세요.</p><table><thead><tr><th>이름</th><th>기간 지급량</th><th>현재 잔액</th></tr></thead><tbody id="rows"></tbody></table></section>
+<section class="card" hidden id="private"><h2>개인별 지급 현황</h2><p class="muted">관리자 전용 · 화면 공유 전에 닫아 주세요.</p><table><thead><tr><th>이름</th><th>기간 지급량</th><th>현재 잔액</th></tr></thead><tbody id="rows"></tbody></table></section>
 </main>
 <script>
 const $=id=>document.getElementById(id),num=n=>n.toLocaleString('ko-KR'),put=(id,v)=>$(id).textContent=v
@@ -141,6 +205,13 @@ let period='all',detail=false,seq=0
 function hide(){detail=false;$('private').hidden=true;$('rows').replaceChildren();put('detail','관리자용 개인별 집계 열기')}
 const boardView=crypto.randomUUID()
 let prevBoard,prevPeriod
+function syncFxButtons(){
+ if($('snowBtn'))$('snowBtn').classList.toggle('is-off',!window.xmasSnow?.isOn?.())
+ if($('soundBtn'))$('soundBtn').classList.toggle('is-off',!window.xmasSound?.isOn?.())
+}
+$('snowBtn').onclick=()=>{window.xmasSnow?.toggle?.();syncFxButtons()}
+$('soundBtn').onclick=()=>{window.xmasSound?.toggle?.();syncFxButtons()}
+syncFxButtons()
 function drawRanks(d,old,delta){
  const before=Array.from($('ranking').querySelectorAll('.place'),el=>el.getBoundingClientRect().top)
  const box=$('ranking'),pos=box.scrollTop
@@ -165,13 +236,12 @@ function drawRanks(d,old,delta){
 }
 function render(d){goalCard(d.goal);
  const old=prevBoard&&prevBoard.named===d.named?prevBoard:null
- const sum=x=>x.ranking.reduce((a,b)=>a+b.balance,0)
  const delta=old?d.credited-old.credited:0
  const same=old&&prevPeriod===period
  const heights=Array.from($('chart').children,b=>b.style.height)
  prevBoard=d;prevPeriod=period
  if(!old||!$('ranking').querySelector('.place')||JSON.stringify(old.ranking)!==JSON.stringify(d.ranking))drawRanks(d,old,delta)
- if(delta>0)award('board',delta,'달란트')
+ if(delta>0){award('board',delta,'달란트');window.xmasSound?.chime?.('receive')}
  put('label',period==='all'?'누적 지급 달란트':'최근 '+period+'일 지급 달란트')
  put('total',num(d.total));put('count',num(d.count)+'건');put('today','오늘 +'+num(d.daily)+' 달란트')
  put('average','건당 평균 '+(d.count?num(Math.round(d.total/d.count*10)/10):'0')+' 달란트')
@@ -181,7 +251,7 @@ function render(d){goalCard(d.goal);
   rollTalent($('total'),old.total,d.total,'',delta>0?1900:0)
   for(const [key,suffix] of [['count','건'],['received','명']])if(d[key]!==old[key])rise($(key),old[key],d[key],'',suffix)
   if(d.daily!==old.daily)rise($('today'),old.daily,d.daily,'오늘 +',' 달란트')
-  if(!still())$('total').parentElement.animate([{transform:'scale(1)'},{transform:'scale(1.035)',filter:'brightness(1.35)'},{transform:'scale(1)',filter:'brightness(1)'}],1000)
+  if(!still())$('total').parentElement.animate([{transform:'scale(1)'},{transform:'scale(1.03)',filter:'brightness(1.18)'},{transform:'scale(1)',filter:'brightness(1)'}],1000)
  }
  const long=d.trend.length>7,max=Math.max(1,...d.trend.map(x=>x[1]))
  put('trend','최근 '+d.trend.length+'일 지급량');put('inspect','단위 · 달란트')
@@ -189,7 +259,7 @@ function render(d){goalCard(d.goal);
  d.trend.forEach(([date,n],i)=>{
  const bar=document.createElement('button'),day=date.slice(5).replace('-','/'),desc=day+' · '+num(n)+' 달란트'
  bar.className='bar';bar.style.height=(n?Math.max(3,85*n/max):1.2)+'%';bar.title=desc;bar.setAttribute('aria-label',desc)
- if(!n)bar.style.background='#dce4ef'
+ if(!n)bar.style.background='#E6E3DC'
  if(!long||i%7===0&&i<27||i===29){const t=document.createElement('span');t.textContent=day;bar.append(t)}
  if(!long&&n&&n<10000){let t=document.createElement('i');t.textContent=num(n);bar.append(t)}
  bar.onclick=bar.onfocus=bar.onmouseenter=()=>put('inspect',desc);$('chart').append(bar)
@@ -224,4 +294,4 @@ $('full').onclick=()=>{hide();seq++;if(document.fullscreenElement)document.exitF
 document.addEventListener('visibilitychange',()=>{if(document.hidden){hide();seq++}else update()})
 window.onpagehide=()=>{seq++;hide();$('ranking').replaceChildren()};window.onpageshow=e=>{if(e.persisted)update()}
 update();setInterval(()=>{if(!document.hidden)update()},5000)
-</script></html>`
+</script></body></html>`

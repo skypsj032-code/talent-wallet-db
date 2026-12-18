@@ -1,0 +1,1444 @@
+export const CLIENT_SCRIPT = `
+(() => {
+  const root = document.getElementById('app');
+  const toastEl = document.getElementById('toast');
+  const modalRoot = document.getElementById('modal-root');
+
+  const esc = (s) =>
+    String(s ?? '')
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#39;');
+
+  /* Two-tone hand-drawn Christmas sketch SVG icons (explicit width & height) */
+  const ICONS = {
+    starCoin: '<svg width="34" height="34" viewBox="0 0 64 64" fill="none" aria-hidden="true"><circle cx="32" cy="32" r="25" fill="#FFD15C" stroke="#17201C" stroke-width="2.5"/><circle cx="32" cy="32" r="19.5" stroke="#0F5E43" stroke-width="1.5" stroke-dasharray="3 3"/><path d="M32 14l3.5 12.6L48 32l-12.5 3.6L32 49l-3.5-13.4L16 32l12.5-5.4z" fill="#FFFDF6" stroke="#17201C" stroke-width="2.1" stroke-linejoin="round"/></svg>',
+    gift: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2.2" fill="#FDECEC" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="7" width="18" height="3.8" rx="1.3" fill="#D6333B" fill-opacity="0.22" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 7c-1.5-2.6-4.4-3.2-4.6-1.5-.2 1.3 2 1.6 4.6 1.5Zm0 0c1.5-2.6 4.4-3.2 4.6-1.5.2 1.3-2 1.6-4.6 1.5Z" fill="#FFD15C" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+    tree: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l4.5 6h-2.2l3.8 5.2h-2.4l3.3 4.8H5l3.3-4.8H5.9L9.7 9H7.5L12 3Z" fill="#0F5E43" fill-opacity="0.22" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 19v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    crown: '<svg width="24" height="20" viewBox="0 0 28 24" fill="none" aria-hidden="true"><path d="M3 18.5L5.2 7.5l5.4 5.2L14 5.2l3.4 7.5 5.4-5.2L25 18.5H3Z" fill="#FFD15C" stroke="#17201C" stroke-width="2" stroke-linejoin="round"/><circle cx="14" cy="4.2" r="1.7" fill="#D6333B" stroke="#17201C" stroke-width="1.3"/></svg>',
+    snowflake: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M9.5 5.2L12 7.5l2.5-2.3M9.5 18.8L12 16.5l2.5 2.3M5 10.5l2.2-.8-.6-2.3M19 13.5l-2.2.8.6 2.3M19 10.5l-2.2-.8.6-2.3M5 13.5l2.2.8-.6 2.3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    bellOn: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6.5 10a5.5 5.5 0 0 1 11 0c0 4.5 2 6 2 6H4.5s2-1.5 2-6Z" fill="#FFD15C" fill-opacity="0.45" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 19a2 2 0 0 0 4 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    bellOff: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6.5 10a5.5 5.5 0 0 1 11 0c0 4.5 2 6 2 6H4.5s2-1.5 2-6Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M4 4l16 16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    send: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 4L3.5 11.2l6.2 2.8L18 8.2l-5.8 7.5 3.6 4.6L21 4Z" fill="#FFD15C" fill-opacity="0.4" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"/></svg>',
+    trophy: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 5h10v5.5a5 5 0 0 1-10 0V5Z" fill="#FFD15C" fill-opacity="0.45" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"/><path d="M7 7H4.5a2 2 0 0 0-1.9 2.3c.3 1.7 1.7 2.7 4.4 2.7M17 7h2.5a2 2 0 0 1 1.9 2.3c-.3 1.7-1.7 2.7-4.4 2.7" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><path d="M12 15.5V19M8 20h8" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/></svg>',
+    users: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="9.5" cy="8.5" r="3.4" fill="#0F5E43" fill-opacity="0.16" stroke="currentColor" stroke-width="1.85"/><path d="M3.5 19.5c.6-3.2 2.9-5 6-5s5.4 1.8 6 5" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/><circle cx="16.8" cy="9.5" r="2.5" stroke="currentColor" stroke-width="1.7"/><path d="M17.5 14.8c1.9.4 3.2 1.8 3.6 4.2" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>',
+    sliders: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M4 17h16" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/><circle cx="9" cy="7" r="2.7" fill="#FFD15C" stroke="currentColor" stroke-width="1.8"/><circle cx="15.5" cy="17" r="2.7" fill="#0F5E43" fill-opacity="0.25" stroke="currentColor" stroke-width="1.8"/></svg>',
+    search: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.5" stroke="currentColor" stroke-width="1.85"/><path d="M15.8 15.8L20.5 20.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    eye: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/></svg>',
+    eyeOff: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 12s3.5-5.5 9-5.5 9 5.5 9 5.5-3.5 5.5-9 5.5S3 12 3 12Z" stroke="currentColor" stroke-width="1.8"/><path d="M4 4l16 16" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/></svg>',
+    logout: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M10 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M15.5 8l4 4-4 4M9.5 12h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    upload: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 16v2.5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V16" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/><path d="M12 15V4.5M8 8.5L12 4l4 4.5" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    check: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#0F5E43" fill-opacity="0.14" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 12.4l2.4 2.5 5-5.3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    alert: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#FFD15C" fill-opacity="0.35" stroke="currentColor" stroke-width="1.8"/><path d="M12 8v4.5M12 16v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    sparkles: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M11 3l1.7 5.3L18 10l-5.3 1.7L11 17l-1.7-5.3L4 10l5.3-1.7L11 3Z" fill="#FFD15C" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z" fill="#D6333B" fill-opacity="0.4" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>',
+    shield: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.5l7 2.8v5.5c0 4.8-3 7.8-7 9.2-4-1.4-7-4.4-7-9.2V6.3l7-2.8Z" fill="#0F5E43" fill-opacity="0.14" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.5 12l1.8 1.8 3.6-3.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    board: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M7.5 13v-2M12 13V8.5M16.5 13v-3.5M8 20h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    download: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 16v2.5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V16" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/><path d="M12 4v11M8 11.5l4 4 4-4" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  };
+
+  let last = null;
+  let busy = false;
+  let returning = false;
+  let retry = null;
+  let timer = null;
+  let pending = {};
+  let limit = 100;
+  let currentTab = '';
+
+  const QUICK_AMOUNTS = [1, 5, 10, 20];
+
+  function garland() {
+    return typeof window.xmasGarlandHtml === 'function' ? window.xmasGarlandHtml() : '';
+  }
+
+  function snowActive() {
+    return typeof window.xmasSnow?.isOn === 'function' ? window.xmasSnow.isOn() : true;
+  }
+
+  function soundActive() {
+    return typeof window.xmasSound?.isOn === 'function' ? window.xmasSound.isOn() : true;
+  }
+
+  function note(msg, tone = 'info') {
+    clearTimeout(timer);
+    if (!msg) {
+      toastEl.innerHTML = '';
+      return;
+    }
+    const icon =
+      tone === 'celebrate'
+        ? ICONS.sparkles
+        : tone === 'error'
+          ? ICONS.alert
+          : tone === 'ok'
+            ? ICONS.check
+            : ICONS.gift;
+    toastEl.innerHTML =
+      '<div class="toast-pill is-' + esc(tone) + '">' + icon + '<span>' + esc(msg) + '</span></div>';
+    timer = setTimeout(() => {
+      toastEl.innerHTML = '';
+    }, 4200);
+  }
+
+  async function request(payload) {
+    const res = await fetch('/api', {
+      signal: AbortSignal.timeout?.(15000),
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    return res.json();
+  }
+
+  function stamp(t) {
+    return new Date(t).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' });
+  }
+
+  const chosen = () => Array.from(document.querySelectorAll('.choices input:checked'));
+  function selection() {
+    const el = document.getElementById('selected');
+    if (el) el.textContent = '받는 사람 ' + chosen().length + '명';
+  }
+
+  function fieldHtml({ name, label, type = 'text', hint = '', extra = '', isPw = false, labelId = '' }) {
+    const fid = 'f-' + esc(name) + '-' + Math.random().toString(36).slice(2, 6);
+    return (
+      '<div class="field">' +
+      '<label class="field-label" for="' + fid + '"><span' + (labelId ? ' id="' + esc(labelId) + '"' : '') + '>' + label + '</span>' +
+      (hint ? '<span class="field-hint">' + esc(hint) + '</span>' : '') +
+      '</label>' +
+      '<div class="input-wrap">' +
+      '<input id="' + fid + '" class="input' + (isPw ? ' has-toggle' : '') + '" required name="' + esc(name) + '" type="' + esc(type) + '" ' + extra + '>' +
+      (isPw ? '<button type="button" class="pw-toggle" data-toggle-pw aria-label="비밀번호 보기">' + ICONS.eye + '</button>' : '') +
+      '</div></div>'
+    );
+  }
+
+  /* =========================================================
+     MODALS (CONFIRM / VOID REASON / TEMPORARY PIN)
+     ========================================================= */
+  function confirmModal({ title, subtitle = '', rows = [], confirmLabel = '확인', cancelLabel = '취소', confirmClass = 'btn-berry', illus = '/assets/xmas-gift.webp', promptLabel = '', promptPlaceholder = '' }) {
+    return new Promise((resolve) => {
+      const prevFocus = document.activeElement;
+      const rowsHtml = rows
+        .map((r) => '<div class="modal-row"><span>' + esc(r.label) + '</span><strong>' + esc(r.value) + '</strong></div>')
+        .join('');
+      const promptHtml = promptLabel
+        ? '<div class="field" style="margin-bottom:14px"><label class="field-label" for="modal-prompt-input"><span>' + esc(promptLabel) + '</span></label><input id="modal-prompt-input" class="input" maxlength="120" placeholder="' + esc(promptPlaceholder) + '" required></div>'
+        : '';
+
+      modalRoot.innerHTML =
+        '<div class="modal-backdrop" data-modal-close="1">' +
+        '<div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">' +
+        '<img class="modal-illus" src="' + esc(illus) + '" alt="" width="64" height="64">' +
+        '<h3 class="modal-title" id="modal-title">' + esc(title) + '</h3>' +
+        (subtitle ? '<p class="modal-sub">' + esc(subtitle) + '</p>' : '') +
+        (rowsHtml ? '<div class="modal-summary">' + rowsHtml + '</div>' : '') +
+        promptHtml +
+        '<div class="modal-actions">' +
+        '<button type="button" class="btn btn-secondary" data-modal-close="1">' + esc(cancelLabel) + '</button>' +
+        '<button type="button" class="btn ' + confirmClass + '" data-modal-confirm="1">' + esc(confirmLabel) + '</button>' +
+        '</div></div></div>';
+
+      const promptInput = document.getElementById('modal-prompt-input');
+      const confirmBtn = modalRoot.querySelector('[data-modal-confirm]');
+      (promptInput || confirmBtn)?.focus();
+
+      function cleanup(val) {
+        document.removeEventListener('keydown', onKey);
+        modalRoot.removeEventListener('click', onClick);
+        modalRoot.innerHTML = '';
+        if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus();
+        resolve(val);
+      }
+
+      function onKey(e) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          cleanup(promptLabel ? null : false);
+        } else if (e.key === 'Enter' && promptInput && document.activeElement === promptInput) {
+          e.preventDefault();
+          confirmBtn?.click();
+        }
+      }
+
+      function onClick(e) {
+        if (e.target.closest('[data-modal-confirm]')) {
+          if (promptInput) {
+            const val = promptInput.value.trim();
+            if (!val) {
+              promptInput.focus();
+              return note('사유를 입력해 주세요.', 'error');
+            }
+            cleanup(val);
+          } else {
+            cleanup(true);
+          }
+        } else if (e.target.closest('[data-modal-close]') && (e.target.matches('[data-modal-close]') || e.target.closest('button'))) {
+          cleanup(promptLabel ? null : false);
+        }
+      }
+
+      document.addEventListener('keydown', onKey);
+      modalRoot.addEventListener('click', onClick);
+    });
+  }
+
+  function tempPinModal(pinCode) {
+    modalRoot.innerHTML =
+      '<div class="modal-backdrop" data-modal-close="1">' +
+      '<div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">' +
+      '<img class="modal-illus" src="/assets/xmas-coin.webp" alt="" width="64" height="64">' +
+      '<h3 class="modal-title" id="modal-title">임시 비밀번호 발급 완료</h3>' +
+      '<p class="modal-sub">본인에게만 전달하세요. 발급 후 15분 동안 유효하며 기존 지급 권한은 해제됐습니다.</p>' +
+      '<div class="reset-pin-box"><small>8자리 임시 번호</small><div class="reset-pin-code" id="temp-pin-value">' + esc(pinCode) + '</div></div>' +
+      '<div class="modal-actions">' +
+      '<button type="button" class="btn btn-secondary" data-copy-pin="' + esc(pinCode) + '">번호 복사</button>' +
+      '<button type="button" class="btn btn-pine" data-modal-done="1">확인</button>' +
+      '</div></div></div>';
+
+    const close = () => {
+      document.removeEventListener('keydown', onKey);
+      modalRoot.removeEventListener('click', onClick);
+      modalRoot.innerHTML = '';
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') close();
+    };
+    const onClick = async (e) => {
+      const cp = e.target.closest('[data-copy-pin]');
+      if (cp) {
+        try {
+          await navigator.clipboard.writeText(cp.getAttribute('data-copy-pin'));
+          note('임시 번호를 복사했어요.', 'ok');
+        } catch {
+          note('직접 복사해 주세요: ' + pinCode, 'info');
+        }
+        return;
+      }
+      if (e.target.closest('[data-modal-done]') || e.target.matches('[data-modal-close]')) close();
+    };
+    document.addEventListener('keydown', onKey);
+    modalRoot.addEventListener('click', onClick);
+  }
+
+  /* =========================================================
+     1. AUTH SCREENS (UNIFIED LOGIN + RESET PIN + SETUP + ACTIVATE)
+     ========================================================= */
+  function syncLogin() {
+    const form = document.getElementById('login');
+    if (!form) return;
+    const isAdmin = form.elements.name.value.trim() === 'admin';
+    const label = document.getElementById('credentialLabel');
+    const hint = document.getElementById('birthHint');
+    const intro = document.getElementById('loginIntro');
+    const btn = document.getElementById('loginSubmitBtn');
+    const title = isAdmin ? '관리자 코드' : '비밀번호';
+    if (label && label.textContent !== title) label.textContent = title;
+    if (hint) hint.hidden = isAdmin;
+    if (intro) intro.hidden = isAdmin;
+    if (btn) {
+      btn.className = isAdmin ? 'btn btn-berry' : 'btn btn-pine';
+      btn.textContent = isAdmin ? '관리자 로그인' : '내 지갑 열기';
+    }
+  }
+
+  function screen(page = 'member') {
+    if (page !== 'activate') pending = {};
+    root.className = 'app-shell is-auth';
+
+    const hero =
+      '<div class="auth-hero">' +
+      garland() +
+      '<div class="auth-hero-copy">' +
+      '<div class="hero-eyebrow">전도4부 · 성탄절 에디션</div>' +
+      '<h1>달란트 지갑</h1>' +
+      '<p>TALENT WALLET · CHRISTMAS EDITION</p>' +
+      '</div>' +
+      '<div class="illus-badge"><img src="/assets/xmas-coin.webp" alt="" width="64" height="64"></div>' +
+      '</div>';
+
+    const boardFooter =
+      '<a class="board-link-card" href="/board">' +
+      '<span style="display:inline-flex;align-items:center;gap:8px">' + ICONS.board + '<span>순위 · 지급 현황 보기</span></span>' +
+      '<span>↗</span></a>';
+
+    if (page === 'waiting') {
+      root.innerHTML =
+        '<div class="auth-card">' +
+        hero +
+        '<div class="auth-body">' +
+        '<div class="auth-head"><h2>지갑을 준비하고 있어요</h2><p>관리자가 부서 등록을 마친 뒤 로그인할 수 있어요.</p></div>' +
+        '<button type="button" class="btn btn-pine" data-action="retry-view">' + ICONS.sparkles + '<span>다시 확인하기</span></button>' +
+        '<div class="auth-alt">' +
+        '<button type="button" class="btn btn-ghost" data-screen="setup">' + ICONS.shield + '<span>관리자 최초 설정</span></button>' +
+        '</div></div></div>' +
+        boardFooter;
+      return;
+    }
+
+    const first = page === 'setup';
+    const set = page === 'activate';
+    const title = first ? '관리자 최초 설정' : set ? '새 비밀번호 설정' : '로그인';
+    const desc = first
+      ? '관리자만 한 번 설정해 주세요. Cloudflare에 저장한 SETUP_KEY를 입력하세요.'
+      : set
+        ? '다음 로그인부터 사용할 비밀번호를 정해 주세요.'
+        : '아이디에 본인 실명을 입력해 주세요.';
+
+    const nm = fieldHtml({
+      name: 'name',
+      label: '실명 아이디',
+      hint: '닉네임 불가',
+      extra: 'autocomplete="username" maxlength="30" placeholder="예) 김민수"'
+    });
+
+    const twice =
+      fieldHtml({
+        name: 'confirm',
+        label: '본인 실명 다시 입력',
+        extra: 'maxlength="30" placeholder="실명을 한 번 더 입력" autocomplete="off"'
+      }) +
+      fieldHtml({
+        name: 'p',
+        label: '새 비밀번호 · 10자 이상',
+        type: 'password',
+        isPw: true,
+        hint: '10~128자',
+        extra: 'minlength="10" maxlength="128" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="10자 이상 입력"'
+      }) +
+      fieldHtml({
+        name: 'repeat',
+        label: '새 비밀번호 다시 입력',
+        type: 'password',
+        isPw: true,
+        extra: 'maxlength="128" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="한 번 더 입력"'
+      }) +
+      '<label class="check-row"><input type="checkbox" id="showBoth"><span>새 비밀번호 두 칸 보기</span></label>' +
+      '<div class="status-note" id="match" role="status">' +
+      ICONS.alert +
+      '<span>새 비밀번호를 두 번 입력해 주세요.</span></div>';
+
+    const stepTrack = set
+      ? '<div class="step-track"><span class="step-chip is-done">✓ 본인 확인</span><span class="step-dots" aria-hidden="true"></span><span class="step-chip is-active">2. 비밀번호 설정</span></div>' +
+        '<div class="identity-banner">' + ICONS.check + '<span><strong>' + esc(pending.name) + '</strong>님 본인이 맞으신가요?</span></div>'
+      : '';
+
+    let fields = '';
+    if (set) {
+      fields = twice;
+    } else if (first) {
+      fields =
+        nm +
+        fieldHtml({
+          name: 'code',
+          label: '관리자 설정 코드 (SETUP_KEY)',
+          type: 'password',
+          isPw: true,
+          extra: 'autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="설정 키 입력"'
+        }) +
+        twice;
+    } else {
+      fields =
+        fieldHtml({
+          name: 'name',
+          label: '아이디',
+          extra: 'autocomplete="username" autocapitalize="none" autocorrect="off" maxlength="30" placeholder="본인 실명 (관리자는 admin)"'
+        }) +
+        fieldHtml({
+          name: 'p',
+          label: '비밀번호',
+          labelId: 'credentialLabel',
+          type: 'password',
+          isPw: true,
+          extra: 'autocomplete="current-password" aria-describedby="birthHint" placeholder="비밀번호 또는 첫 로그인 생일 4자리"'
+        }) +
+        '<div class="auth-hint-box" id="birthHint">' +
+        '첫 로그인은 <b>생일 4자리</b>로 시작해요. (예: 2월 21일 → <b>0221</b>)<br>' +
+        '비밀번호 초기화 후에는 <b>임시 번호 8자리</b>를 입력하세요.' +
+        '</div>';
+    }
+
+    const submitLabel = first ? '관리자 계정 만들기' : set ? '비밀번호 설정 후 로그인' : '내 지갑 열기';
+
+    root.innerHTML =
+      '<div class="auth-card">' +
+      hero +
+      '<div class="auth-body">' +
+      stepTrack +
+      '<div class="auth-head"><h2>' + esc(title) + '</h2><p id="loginIntro">' + esc(desc) + '</p></div>' +
+      '<form id="' + esc(first || set ? page : 'login') + '">' +
+      fields +
+      '<button class="btn btn-pine" id="' + (first || set ? '' : 'loginSubmitBtn') + '" ' + (set || first ? 'disabled' : '') + '>' + esc(submitLabel) + '</button>' +
+      '</form>' +
+      (first || set
+        ? '<div class="auth-alt"><button type="button" class="btn btn-ghost" data-screen="' + (first ? 'waiting' : 'member') + '">돌아가기</button></div>'
+        : '') +
+      '</div></div>' +
+      boardFooter;
+
+    syncLogin();
+  }
+
+  /* =========================================================
+     2. DOMAIN RENDER HELPERS (100% FEATURE PARITY)
+     ========================================================= */
+  function hallRows(d) {
+    if (!d.hall || !d.hall.length) {
+      return '<div class="empty-state">' + ICONS.trophy + '<span>아직 마감된 월간 기록이 없어요.</span></div>';
+    }
+    return d.hall
+      .map(
+        (x) =>
+          '<div class="list-row">' +
+          '<div class="list-row-copy">' +
+          '<div class="list-row-title">' + esc(x.date) + ' · ' + esc(x.names.join(', ')) + '</div>' +
+          '</div>' +
+          '<span class="amount-pill">' + x.score.toLocaleString('ko-KR') + ' ' + esc(d.unit) + '</span>' +
+          '</div>'
+      )
+      .join('');
+  }
+
+  function records(d) {
+    if (!d.logs.length) {
+      return (
+        '<div class="empty-state">' +
+        '<img class="empty-illus" src="/assets/xmas-gift.webp" alt="" width="88" height="88">' +
+        '<div>아직 지급 내역이 없어요.</div>' +
+        '</div>'
+      );
+    }
+    const items = d.logs
+      .slice(0, limit)
+      .map(
+        (x) =>
+          '<article class="feed-item' + (x.voided ? ' is-voided' : '') + '">' +
+          '<div class="feed-main">' +
+          '<div class="feed-icon" aria-hidden="true">' + ICONS.gift + '</div>' +
+          '<div class="feed-copy">' +
+          '<div class="feed-name">' + esc(x.name) + (x.msg ? ' · ' + esc(x.msg) : '') + '</div>' +
+          '<div class="feed-time">' + esc(stamp(x.t)) + ' · ' + esc(x.actor || '관리자') + '</div>' +
+          (x.voided ? '<div class="feed-msg" style="color:var(--berry-ink)">취소됨 · ' + esc(x.voided.msg) + '</div>' : '') +
+          '</div></div>' +
+          '<div class="feed-right">' +
+          '<span class="amount-pill' + (x.voided ? ' is-void' : '') + '">' + (x.voided ? '취소 ' : '+') + x.n.toLocaleString('ko-KR') + ' ' + esc(d.unit) + '</span>' +
+          (d.admin && !x.voided ? '<button type="button" class="btn-sm is-berry" data-op="void" data-id="' + esc(x.ref) + '">지급 취소</button>' : '') +
+          '</div></article>'
+      )
+      .join('');
+    return (
+      items +
+      (d.logs.length > limit
+        ? '<button type="button" class="btn btn-secondary" style="margin-top:10px" id="loadMore">이전 지급 100건 더 보기</button>'
+        : '')
+    );
+  }
+
+  function givePanel(d) {
+    const list = d.users
+      .filter((x) => d.admin || x.name !== d.name)
+      .sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+    return (
+      '<section class="panel anim-in d2">' +
+      '<div class="panel-head">' +
+      '<div class="panel-title-wrap"><h2 class="panel-title">' + ICONS.gift + '<span>' + esc(d.unit) + ' 지급</span></h2></div>' +
+      '<span class="count-pill">' + list.length + '명</span>' +
+      '</div>' +
+      '<form id="give">' +
+      '<div class="field">' +
+      '<div class="give-sel-bar"><b id="selected">받는 사람 0명</b><button type="button" class="btn-sm is-pine" id="selectAll">전체 선택</button></div>' +
+      '<div class="search-box">' + ICONS.search + '<input type="search" id="search" class="input" placeholder="이름 검색…" aria-label="수신자 검색"></div>' +
+      '<div class="choices">' +
+      list
+        .map((x) => '<label><input type="checkbox" name="recipient" value="' + esc(x.id) + '"><span>' + esc(x.name) + '</span></label>')
+        .join('') +
+      '</div>' +
+      (list.length ? '' : '<p class="panel-sub">지급할 수 있는 부서원이 아직 없어요.</p>') +
+      '</div>' +
+      '<div class="field">' +
+      '<label class="field-label"><span>지급 사유 빠른 선택</span><span class="field-hint">누르면 수량도 채워져요</span></label>' +
+      '<div class="chip-row">' +
+      d.presets
+        .map((x, i) => '<button type="button" class="chip" data-preset="' + i + '">' + esc(x.label) + ' +' + x.n + '</button>')
+        .join('') +
+      '</div></div>' +
+      '<div class="field">' +
+      '<label class="field-label" for="give-n"><span>1인당 수량</span><span class="field-hint">1 ~ 99,999</span></label>' +
+      '<div class="amount-stepper">' +
+      '<button type="button" class="step-btn" data-step="-1" aria-label="수량 1 줄이기">−</button>' +
+      '<input id="give-n" class="input amount-input" name="n" type="number" inputmode="numeric" step="1" min="1" max="99999" required placeholder="0">' +
+      '<button type="button" class="step-btn" data-step="1" aria-label="수량 1 늘리기">+</button>' +
+      '</div>' +
+      '<div class="chip-row">' +
+      QUICK_AMOUNTS.map((x) => '<button type="button" class="chip is-gold" data-amount="' + x + '">+' + x + ' ' + esc(d.unit) + '</button>').join('') +
+      '</div></div>' +
+      '<div class="field">' +
+      '<label class="field-label" for="give-msg"><span>지급 사유 또는 메시지</span></label>' +
+      '<input id="give-msg" class="input" name="msg" maxlength="120" placeholder="함께 전할 메시지를 적어 보세요">' +
+      '</div>' +
+      '<button class="btn btn-berry"' + (list.length ? '' : ' disabled') + '>' + ICONS.send + '<span>지급하기</span></button>' +
+      '</form></section>'
+    );
+  }
+
+  function perksPanels(d) {
+    const u = esc(d.unit);
+    const pendingCount = d.orders.filter((x) => x.state === '신청').length;
+    const shopHtml = !d.admin
+      ? '<section class="panel anim-in d2">' +
+        '<div class="panel-head"><div class="panel-title-wrap"><h2 class="panel-title">' + ICONS.gift + '<span>보상 상점</span></h2></div><span class="count-pill is-gold">내 잔액 ' + d.bal.toLocaleString('ko-KR') + ' ' + u + '</span></div>' +
+        '<div class="list-stack">' +
+        (d.items.length
+          ? d.items
+              .map((x) => {
+                const ok = d.bal >= x.n;
+                return (
+                  '<div class="list-row">' +
+                  '<div class="list-row-copy"><div class="list-row-title">' + esc(x.label) + '</div><div class="list-row-meta">' + x.n.toLocaleString('ko-KR') + ' ' + u + '</div></div>' +
+                  '<div class="list-row-actions">' +
+                  '<button type="button" class="btn-sm ' + (ok ? 'is-berry' : 'is-neutral') + '" data-op="redeem" data-id="' + esc(x.id) + '"' + (ok ? '' : ' disabled') + '>' + (ok ? '교환 신청' : '잔액 부족') + '</button>' +
+                  '</div></div>'
+                );
+              })
+              .join('')
+          : '<div class="empty-state">아직 등록된 상품이 없어요.</div>') +
+        '</div></section>'
+      : '';
+
+    const ordersHtml =
+      '<section class="panel anim-in d2">' +
+      '<div class="panel-head"><div class="panel-title-wrap"><h2 class="panel-title">' + ICONS.sparkles + '<span>교환 내역</span></h2></div><span class="count-pill' + (pendingCount ? ' is-berry' : '') + '">대기 ' + pendingCount + '건</span></div>' +
+      '<div class="list-stack">' +
+      (d.orders.length
+        ? d.orders
+            .map((x) => {
+              const cls = x.state === '전달 완료' ? 'is-done' : x.state === '환불' ? 'is-refund' : 'is-wait';
+              return (
+                '<div class="list-row">' +
+                '<div class="list-row-copy">' +
+                '<div class="list-row-title">' + esc(x.name) + ' · ' + esc(x.label) + ' (−' + x.n.toLocaleString('ko-KR') + ')</div>' +
+                '<div class="list-row-meta">' + esc(stamp(x.t)) + ' <span class="state-badge ' + cls + '">' + esc(x.state) + '</span></div>' +
+                '</div>' +
+                (d.admin && x.state === '신청'
+                  ? '<div class="list-row-actions">' +
+                    '<button type="button" class="btn-sm is-pine" data-op="fulfill" data-id="' + esc(x.id) + '">전달 완료</button>' +
+                    '<button type="button" class="btn-sm is-berry" data-op="refund" data-id="' + esc(x.id) + '">환불</button>' +
+                    '</div>'
+                  : '') +
+                '</div>'
+              );
+            })
+            .join('')
+        : '<div class="empty-state">교환 내역이 없어요.</div>') +
+      '</div></section>';
+
+    const fameHtml =
+      '<section class="panel anim-in d3">' +
+      '<div class="panel-head"><div class="panel-title-wrap"><h2 class="panel-title">' + ICONS.trophy + '<span>명예의 전당</span></h2></div></div>' +
+      '<p class="panel-sub" style="margin-top:-6px">월별 순지급액 기준 · 이번 달은 집계 중이에요.</p>' +
+      '<div class="list-stack" id="fame">' + hallRows(d) + '</div></section>';
+
+    const tiers = [
+      ['새싹', 0],
+      ['열정', 30],
+      ['충성', 100],
+      ['마스터', 300]
+    ];
+    const titleHtml = !d.admin
+      ? '<section class="panel anim-in d3">' +
+        '<div class="panel-head"><div class="panel-title-wrap"><h2 class="panel-title">' + ICONS.crown + '<span>내 칭호 · ' + esc(d.title) + '</span></h2></div><span class="count-pill is-gold">누적 ' + d.earned.toLocaleString('ko-KR') + ' ' + u + '</span></div>' +
+        '<div class="title-tiers">' +
+        tiers
+          .map(([label, min], i) => {
+            const nextMin = tiers[i + 1]?.[1] ?? Infinity;
+            const isCur = d.earned >= min && d.earned < nextMin;
+            const isDone = d.earned >= nextMin;
+            return '<div class="tier-pill' + (isCur ? ' is-current' : isDone ? ' is-reached' : '') + '"><b>' + esc(label) + '</b><span>' + min + '+</span></div>';
+          })
+          .join('') +
+        '</div>' +
+        '<p class="panel-sub" style="margin-bottom:0">상품 교환은 칭호에 영향을 주지 않아요.</p>' +
+        '</section>'
+      : '';
+
+    return shopHtml + ordersHtml + titleHtml + fameHtml;
+  }
+
+  function ranksTabHtml(d) {
+    return (
+      '<a class="board-link-card" style="margin-top:0;margin-bottom:14px" href="/board">' +
+      '<span style="display:inline-flex;align-items:center;gap:8px">' + ICONS.board + '<span>데스크톱 · 대형 화면 현황판 열기</span></span>' +
+      '<span>↗</span></a>' +
+      '<section class="panel anim-in d2">' +
+      '<div class="panel-head"><div class="panel-title-wrap"><h2 class="panel-title">' + ICONS.trophy + '<span>부서 순위</span></h2></div><span class="count-pill">' + d.users.length + '명</span></div>' +
+      '<div id="liveRanks"></div>' +
+      '</section>'
+    );
+  }
+
+  function catalogForm(d, kind) {
+    const isItem = kind === 'item';
+    const arr = isItem ? d.items : d.presets;
+    return (
+      '<form id="' + kind + '">' +
+      fieldHtml({ name: 'msg', label: isItem ? '상품명' : '지급 사유', extra: 'maxlength="32" placeholder="' + (isItem ? '예) 아메리카노' : '예) 성경 읽기') + '"' }) +
+      fieldHtml({ name: 'n', label: isItem ? '교환 가격' : '지급 수량', type: 'number', extra: 'min="1" max="99999" inputmode="numeric" placeholder="수량 입력"' }) +
+      '<button class="btn btn-pine">저장</button>' +
+      '</form>' +
+      '<p class="panel-sub">같은 이름으로 저장하면 수량이 변경돼요.</p>' +
+      '<div class="list-stack">' +
+      (arr.length
+        ? arr
+            .map(
+              (x) =>
+                '<div class="list-row">' +
+                '<div class="list-row-copy"><div class="list-row-title">' + esc(x.label) + ' · ' + x.n.toLocaleString('ko-KR') + '</div></div>' +
+                '<button type="button" class="btn-sm is-berry" data-op="remove" data-id="' + esc(x.id) + '" data-kind="' + kind + '">삭제</button>' +
+                '</div>'
+            )
+            .join('')
+        : '<div class="empty-state">등록된 항목이 없어요.</div>') +
+      '</div>'
+    );
+  }
+
+  function membersTabHtml(d, opts, justImported) {
+    const staffList = d.users.filter((x) => x.staff);
+    return (
+      '<section class="panel anim-in d2">' +
+      '<div class="panel-head"><div class="panel-title-wrap"><h2 class="panel-title">' + ICONS.users + '<span>부서원 개별 등록</span></h2></div><span class="count-pill">' + d.users.length + '명</span></div>' +
+      '<form id="add">' +
+      fieldHtml({ name: 'name', label: '실명 아이디', extra: 'autocomplete="off" maxlength="30" placeholder="예) 김민수"' }) +
+      fieldHtml({
+        name: 'pin',
+        label: '생일 4자리',
+        type: 'password',
+        isPw: true,
+        hint: '월일 4자리',
+        extra: 'inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="2월 21일 → 0221" autocomplete="off"'
+      }) +
+      '<button class="btn btn-pine">' + ICONS.users + '<span>부서원 등록</span></button>' +
+      '</form></section>' +
+      '<section class="panel anim-in d3">' +
+      '<div class="panel-head"><div class="panel-title-wrap"><h2 class="panel-title">' + ICONS.upload + '<span>명단 일괄 등록</span></h2></div></div>' +
+      '<label class="dropzone" id="roster-drop">' +
+      '<input type="file" accept=".json" id="roster">' +
+      '<div class="dropzone-icon">' + ICONS.upload + '</div>' +
+      '<strong>생일 인증용 JSON 파일 선택</strong>' +
+      '<span>이미 설정한 비밀번호는 유지돼요.</span>' +
+      '</label>' +
+      (justImported ? '<p class="panel-sub" style="color:var(--pine);font-weight:700">' + d.issued + '명 등록 완료</p>' : '') +
+      '</section>' +
+      '<section class="panel anim-in d3">' +
+      '<div class="panel-head"><div class="panel-title-wrap"><h2 class="panel-title">' + ICONS.shield + '<span>권한 및 비밀번호 관리</span></h2></div></div>' +
+      '<p class="panel-sub" style="margin-top:-6px">부장·조장·헬퍼는 다른 부서원에게 지급할 수 있어요.</p>' +
+      '<form id="role">' +
+      '<div class="field"><label class="field-label" for="role-id"><span>부서원</span></label><select id="role-id" class="select" name="id" required><option value="">선택</option>' + opts + '</select></div>' +
+      '<div class="field"><label class="field-label" for="role-val"><span>권한</span></label><select id="role-val" class="select" name="role"><option value="">부서원 (지급 권한 없음)</option><option>부장</option><option>조장</option><option>헬퍼</option></select></div>' +
+      '<button class="btn btn-pine">권한 변경</button>' +
+      '</form>' +
+      (staffList.length
+        ? '<div class="staff-tags">' + staffList.map((x) => '<span class="staff-chip">' + esc(x.name) + ' · ' + esc(x.staff) + '</span>').join('') + '</div>'
+        : '') +
+      '<hr class="form-divider">' +
+      '<form id="reset">' +
+      '<div class="field"><label class="field-label" for="reset-id"><span>비밀번호 초기화 대상</span></label><select id="reset-id" class="select" name="id" required><option value="">선택</option>' + opts + '</select></div>' +
+      '<button class="btn btn-berry">비밀번호 초기화</button>' +
+      '</form>' +
+      '<p class="panel-sub" style="margin-top:10px;margin-bottom:0">모든 기기에서 로그아웃되고 지급 권한이 해제돼요. 발급된 8자리 번호는 15분 동안 유효해요.</p>' +
+      '</section>'
+    );
+  }
+
+  function settingsTabHtml(d) {
+    const goal = d.goal || { target: 0, label: '' };
+    return (
+      '<section class="panel anim-in d2">' +
+      '<div class="panel-head"><div class="panel-title-wrap"><h2 class="panel-title">' + ICONS.sparkles + '<span>월간 공동 목표</span></h2></div></div>' +
+      '<form id="goal">' +
+      fieldHtml({ name: 'n', label: '매월 목표 수량', type: 'number', extra: 'min="0" max="9999999" inputmode="numeric" value="' + goal.target + '"' }) +
+      '<div class="field"><label class="field-label" for="goal-msg"><span>달성 보상</span></label><input id="goal-msg" class="input" name="msg" maxlength="60" placeholder="예) 부서 간식 파티" value="' + esc(goal.label) + '"></div>' +
+      '<button class="btn btn-pine">목표 저장</button>' +
+      '</form>' +
+      '<p class="panel-sub" style="margin-top:10px;margin-bottom:0">매월 1일 한국 시간 기준으로 집계가 다시 시작돼요. 0으로 설정하면 숨겨요.</p>' +
+      '</section>' +
+      '<section class="panel anim-in d2">' +
+      '<div class="panel-head"><div class="panel-title-wrap"><h2 class="panel-title">' + ICONS.gift + '<span>지급 사유 관리</span></h2></div><span class="count-pill">' + d.presets.length + '개</span></div>' +
+      catalogForm(d, 'preset') +
+      '</section>' +
+      '<section class="panel anim-in d3">' +
+      '<div class="panel-head"><div class="panel-title-wrap"><h2 class="panel-title">' + ICONS.trophy + '<span>상품 관리</span></h2></div><span class="count-pill">' + d.items.length + '개</span></div>' +
+      catalogForm(d, 'item') +
+      '</section>' +
+      '<section class="panel anim-in d3">' +
+      '<div class="panel-head"><div class="panel-title-wrap"><h2 class="panel-title">' + ICONS.sliders + '<span>부서명 · 보상 이름 변경</span></h2></div></div>' +
+      '<div class="settings-preview"><div><small>CHRISTMAS WALLET</small><strong id="preview-team">' + esc(d.team) + '</strong></div><span class="settings-preview-unit" id="preview-unit">' + esc(d.unit) + '</span></div>' +
+      '<form id="settings">' +
+      fieldHtml({ name: 'name', label: '부서 이름', hint: '최대 25자', extra: 'maxlength="25" value="' + esc(d.team) + '"' }) +
+      fieldHtml({ name: 'unit', label: '보상 단위 이름', hint: '최대 10자', extra: 'maxlength="10" value="' + esc(d.unit) + '"' }) +
+      '<button class="btn btn-pine">저장</button>' +
+      '</form></section>' +
+      '<section class="panel anim-in d3">' +
+      '<div class="panel-head"><div class="panel-title-wrap"><h2 class="panel-title">' + ICONS.download + '<span>관리 이력 · 엑셀 백업</span></h2></div><span class="count-pill">' + d.audit.length + '건</span></div>' +
+      '<button type="button" class="btn btn-gold" id="download">' + ICONS.download + '<span>전체 운영 기록 내려받기 (.xlsx)</span></button>' +
+      '<p class="panel-sub">회원 이름이 포함돼요. 관리자만 보관하세요.</p>' +
+      '<div class="list-stack">' +
+      (d.audit.length
+        ? d.audit
+            .map((x) => '<div class="list-row"><div class="list-row-copy"><div class="list-row-title">' + esc(x.note) + '</div><div class="list-row-meta">' + esc(stamp(x.t)) + '</div></div></div>')
+            .join('')
+        : '<div class="empty-state">아직 관리 이력이 없어요.</div>') +
+      '</div></section>'
+    );
+  }
+
+  /* =========================================================
+     3. NAVIGATION & MAIN APP SHELL
+     ========================================================= */
+  function getTabsFor(d) {
+    const waitCnt = d.orders.filter((x) => x.state === '신청').length;
+    if (d.admin) {
+      return [
+        { id: 'give', label: '선물 지급', short: '지급', icon: ICONS.send },
+        { id: 'orders', label: '교환·순위', short: '교환·순위', icon: ICONS.trophy, badge: waitCnt },
+        { id: 'members', label: '부서원', short: '부서원', icon: ICONS.users },
+        { id: 'settings', label: '설정', short: '설정', icon: ICONS.sliders }
+      ];
+    }
+    if (d.canGive) {
+      return [
+        { id: 'wallet', label: '내 지갑', short: '내 지갑', icon: ICONS.tree },
+        { id: 'give', label: '선물 지급', short: '지급', icon: ICONS.send },
+        { id: 'perks', label: '상점·전당', short: '상점', icon: ICONS.gift },
+        { id: 'ranks', label: '부서 순위', short: '순위', icon: ICONS.trophy }
+      ];
+    }
+    return [
+      { id: 'wallet', label: '내 지갑', short: '내 지갑', icon: ICONS.tree },
+      { id: 'perks', label: '상점·전당', short: '상점', icon: ICONS.gift },
+      { id: 'ranks', label: '부서 순위', short: '순위', icon: ICONS.trophy }
+    ];
+  }
+
+  function renderNavChrome(d, items, curTab) {
+    const subLabel = d.admin ? '관리자 · 성탄 에디션' : d.staff ? esc(d.staff) + ' · 성탄 지갑' : '나의 성탄 지갑';
+    const fxBtns =
+      '<a class="board-top-btn" href="/board" title="실시간 현황판">' + ICONS.board + '<span>현황판 ↗</span></a>' +
+      '<button type="button" class="icon-btn only-icon' + (snowActive() ? ' is-active-fx' : ' is-muted') + '" data-action="toggle-snow" aria-label="눈 효과 전환" title="눈 효과">' + ICONS.snowflake + '</button>' +
+      '<button type="button" class="icon-btn only-icon' + (soundActive() ? ' is-active-fx' : ' is-muted') + '" data-action="toggle-sound" aria-label="알림음 전환" title="알림음">' + (soundActive() ? ICONS.bellOn : ICONS.bellOff) + '</button>' +
+      '<button type="button" class="icon-btn only-icon" data-action="logout" aria-label="로그아웃" title="로그아웃">' + ICONS.logout + '</button>';
+
+    const mobileTop =
+      '<header class="mobile-topbar anim-in">' +
+      '<div class="brand-lockup">' +
+      '<div class="brand-coin">' + ICONS.starCoin + '</div>' +
+      '<div class="brand-text"><div class="brand-name">' + esc(d.team) + '</div><div class="brand-sub">' + subLabel + '</div></div>' +
+      '</div>' +
+      '<div class="top-actions">' + fxBtns + '</div>' +
+      '</header>';
+
+    const desktopTop =
+      '<header class="desktop-topbar anim-in">' +
+      '<div class="brand-lockup">' +
+      '<div class="brand-coin">' + ICONS.starCoin + '</div>' +
+      '<div class="brand-text"><div class="brand-name">' + esc(d.team) + '</div><div class="brand-sub">' + subLabel + '</div></div>' +
+      '</div>' +
+      '<div class="top-actions">' + fxBtns + '</div>' +
+      '<nav class="desktop-nav-pills" aria-label="메뉴">' +
+      items
+        .map(
+          (it) =>
+            '<button type="button" class="dnav-btn' + (curTab === it.id ? ' is-active' : '') + '" data-nav="' + it.id + '">' +
+            it.icon + '<span>' + it.label + '</span>' +
+            (it.badge ? '<span class="nav-badge">' + it.badge + '</span>' : '') +
+            '</button>'
+        )
+        .join('') +
+      '</nav></header>';
+
+    const bottomBar =
+      '<nav class="bottom-nav" aria-label="하단 메뉴">' +
+      items
+        .map(
+          (it) =>
+            '<button type="button" class="bnav-btn' + (curTab === it.id ? ' is-active' : '') + '" data-nav="' + it.id + '">' +
+            it.icon + '<span>' + it.short + '</span>' +
+            (it.badge ? '<span class="nav-badge">' + it.badge + '</span>' : '') +
+            '</button>'
+        )
+        .join('') +
+      '</nav>';
+
+    return { mobileTop, desktopTop, bottomBar };
+  }
+
+  function renderMain(d, { op = 'view', previous = null, before = [], gain = 0 } = {}) {
+    root.className = 'app-shell is-narrow';
+    const items = getTabsFor(d);
+    if (!items.some((x) => x.id === currentTab)) {
+      currentTab = d.admin ? 'give' : 'wallet';
+    }
+
+    const u = esc(d.unit);
+    const nav = renderNavChrome(d, items, currentTab);
+    const opts = [...d.users]
+      .sort((a, b) => a.name.localeCompare(b.name, 'ko'))
+      .map((x) => '<option value="' + esc(x.id) + '">' + esc(x.name) + '</option>')
+      .join('');
+
+    let heroHtml = '';
+    let bodyHtml = '';
+
+    if (d.admin) {
+      const totalBal = d.users.reduce((s, x) => s + x.bal, 0);
+      heroHtml =
+        '<aside class="hero-card is-berry anim-in d1">' +
+        garland() +
+        '<div class="hero-main-row">' +
+        '<div class="hero-copy">' +
+        '<div class="hero-eyebrow">ADMIN CONSOLE · 성탄절 에디션</div>' +
+        '<h1 class="hero-bal" id="hero-bal" style="font-size:28px">부서원 ' + d.users.length + '명</h1>' +
+        '<p class="hero-owner"><strong>' + esc(d.name) + '</strong>님의 관리 화면 · 총 잔액 ' + totalBal.toLocaleString('ko-KR') + ' ' + u + '</p>' +
+        '</div>' +
+        '<div class="illus-badge"><img src="/assets/xmas-gift.webp" alt="" width="64" height="64"></div>' +
+        '</div></aside>';
+
+      if (currentTab === 'give') {
+        bodyHtml =
+          '<div id="goalBox"></div>' +
+          givePanel(d) +
+          '<section class="panel anim-in d3">' +
+          '<div class="panel-head"><div class="panel-title-wrap"><h2 class="panel-title">' + ICONS.sparkles + '<span>최근 지급 내역</span></h2></div><span class="count-pill">' + d.logs.length + '건</span></div>' +
+          '<div class="feed-list" id="recent">' + records(d) + '</div>' +
+          '</section>';
+      } else if (currentTab === 'orders') {
+        bodyHtml = perksPanels(d) + ranksTabHtml(d);
+      } else if (currentTab === 'members') {
+        bodyHtml = membersTabHtml(d, opts, op === 'import');
+      } else {
+        bodyHtml = settingsTabHtml(d);
+      }
+    } else {
+      const myRankIdx = d.users.filter((x) => x.bal > 0).findIndex((x) => x.name === d.name);
+      const myRank = myRankIdx >= 0 ? myRankIdx + 1 + '위' : '-';
+      const shownBal = gain > 0 ? Math.max(0, d.bal - gain) : d.bal;
+
+      heroHtml =
+        '<aside class="hero-card is-pine anim-in d1">' +
+        garland() +
+        '<div class="hero-main-row">' +
+        '<div class="hero-copy">' +
+        '<span class="hero-title-pill">' + ICONS.crown + '<span>' + esc(d.title) + '</span></span>' +
+        '<h1 class="hero-bal"><span id="hero-bal">' + shownBal.toLocaleString('ko-KR') + '</span><span class="hero-unit">' + u + '</span></h1>' +
+        '<p class="hero-owner"><strong>' + esc(d.name) + '</strong>님의 지갑' + (d.staff ? ' (' + esc(d.staff) + ')' : '') + '</p>' +
+        '</div>' +
+        '<div class="illus-badge"><img src="/assets/xmas-coin.webp" alt="" width="64" height="64"></div>' +
+        '</div>' +
+        '<div class="hero-stats-row">' +
+        '<div class="hero-stat"><span>내 순위</span><strong>' + myRank + '</strong></div>' +
+        '<div class="hero-stat"><span>누적 획득</span><strong>' + d.earned.toLocaleString('ko-KR') + ' ' + u + '</strong></div>' +
+        '<div class="hero-stat"><span>받은 내역</span><strong>' + d.logs.length + '건</strong></div>' +
+        '</div></aside>';
+
+      if (currentTab === 'wallet') {
+        bodyHtml =
+          '<div id="goalBox"></div>' +
+          '<section class="panel anim-in d2">' +
+          '<div class="panel-head"><div class="panel-title-wrap"><h2 class="panel-title">' + ICONS.gift + '<span>최근 지급 내역</span></h2></div><span class="count-pill">' + d.logs.length + '건</span></div>' +
+          '<div class="feed-list" id="recent">' + records(d) + '</div>' +
+          '</section>';
+      } else if (currentTab === 'give' && d.canGive) {
+        bodyHtml =
+          givePanel(d) +
+          '<section class="panel anim-in d3">' +
+          '<div class="panel-head"><div class="panel-title-wrap"><h2 class="panel-title">' + ICONS.sparkles + '<span>최근 내역</span></h2></div><span class="count-pill">' + d.logs.length + '건</span></div>' +
+          '<div class="feed-list" id="recent">' + records(d) + '</div>' +
+          '</section>';
+      } else if (currentTab === 'perks') {
+        bodyHtml = perksPanels(d);
+      } else {
+        bodyHtml = ranksTabHtml(d);
+      }
+    }
+
+    root.innerHTML = nav.mobileTop + nav.desktopTop + heroHtml + bodyHtml + nav.bottomBar;
+
+    if (typeof goalCard === 'function' && document.getElementById('goalBox')) {
+      goalCard(d.goal);
+    }
+    if (typeof walletRanks === 'function' && document.getElementById('liveRanks')) {
+      walletRanks(d.users, d.unit, previous?.users, before, d.admin ? null : d.name, gain > 0 ? 4200 : op === 'give' ? 2350 : 0);
+    }
+  }
+
+  /* =========================================================
+     4. API CALLER, CELEBRATIONS & SMART POLLING
+     ========================================================= */
+  async function call(op = 'view', data = {}) {
+    if (busy) return;
+    busy = true;
+    root.setAttribute('aria-busy', 'true');
+    try {
+      if (typeof data.name === 'string') data.name = data.name.trim();
+      if (typeof data.unit === 'string') data.unit = data.unit.trim();
+      if (op === 'login') data.role = data.name === 'admin' ? 'admin' : 'member';
+      if (op === 'login' && data.role === 'member' && /^(?:[0-9]{4}|[0-9]{8})$/.test(data.p)) {
+        op = 'verify';
+        data = { name: data.name, pin: data.p };
+      }
+      if (op === 'activate') Object.assign(data, pending);
+      if (['activate', 'setup'].includes(op)) {
+        if (data.name !== (data.confirm || '').trim()) {
+          return note('본인 실명이 일치하지 않아요.', 'error');
+        }
+        data.confirm = data.name;
+        if (data.p !== data.repeat) {
+          return note('비밀번호가 일치하지 않아요.', 'error');
+        }
+      }
+
+      const retryable = ['give', 'redeem'].includes(op);
+      const fingerprint = retryable ? JSON.stringify([op, sessionStorage.talentKey, data]) : '';
+      const token = retryable && retry?.fingerprint === fingerprint ? retry.token : crypto.randomUUID();
+      if (retryable) retry = { fingerprint, token };
+
+      const payload = { op, token, claimAwards: !document.hidden, key: sessionStorage.talentKey, ...data };
+      const d = await request(payload);
+      if (retryable) retry = null;
+
+      if (d.error) {
+        if (!last && op === 'view') {
+          root.innerHTML =
+            '<div class="loading-card">' +
+            '<img class="empty-illus" src="/assets/xmas-gift.webp" alt="" width="88" height="88">' +
+            '<h1>지갑을 열지 못했어요</h1>' +
+            '<p style="margin-bottom:16px">' + esc(d.error) + '</p>' +
+            '<button type="button" class="btn btn-pine" data-action="retry-view">다시 시도</button></div>';
+        }
+        return note(
+          op === 'verify' && d.error.startsWith('등록된 실명')
+            ? '실명과 생일을 확인해 주세요. 이미 가입했다면 설정한 비밀번호를 입력해 주세요.'
+            : d.error,
+          'error'
+        );
+      }
+
+      const temporaryPin = d.temporary;
+      delete d.temporary;
+      const sent = d.sent;
+      delete d.sent;
+
+      if (d.verified) {
+        pending = { name: data.name, pin: data.pin };
+        return screen('activate');
+      }
+
+      if (d.setup || d.login || op === 'logout') {
+        sessionStorage.removeItem('talentKey');
+        if (typeof clearRanks === 'function') clearRanks();
+        last = null;
+        pending = {};
+        currentTab = '';
+        limit = 100;
+        screen(d.setup ? 'waiting' : 'member');
+        if (op === 'logout') note('안전하게 로그아웃했어요.', 'ok');
+        return;
+      }
+
+      pending = {};
+      sessionStorage.talentKey = d.key;
+      if (['login', 'setup', 'activate'].includes(op)) {
+        currentTab = d.admin ? 'give' : 'wallet';
+        note('');
+      }
+
+      const head = d.logs[0];
+      const previous = last;
+      const batch = d.batch;
+      delete d.batch;
+      const gain = d.admin
+        ? 0
+        : batch?.amount ?? (batch === undefined && previous && op === 'view' ? d.bal - previous.bal : 0);
+      const welcome = !previous || returning || batch?.count > 1;
+      returning = false;
+
+      if (!gain && !temporaryPin && last && op === 'view' && JSON.stringify(last) === JSON.stringify(d)) {
+        return;
+      }
+
+      const before = [...document.querySelectorAll('#liveRanks article')].map((el) => el.getBoundingClientRect().top);
+      last = d;
+
+      const formBusy = Boolean(modalRoot.innerHTML || document.querySelector('#app form:focus-within') || chosen().length);
+      if (
+        previous &&
+        previous.title === d.title &&
+        previous.staff === d.staff &&
+        previous.canGive === d.canGive &&
+        op === 'view' &&
+        (d.admin || formBusy) &&
+        !gain &&
+        previous.bal === d.bal &&
+        JSON.stringify(previous.items) === JSON.stringify(d.items) &&
+        JSON.stringify(previous.presets) === JSON.stringify(d.presets) &&
+        JSON.stringify(previous.orders) === JSON.stringify(d.orders) &&
+        previous.users.length === d.users.length
+      ) {
+        const rec = document.getElementById('recent');
+        if (rec) rec.innerHTML = records(d);
+        if (typeof goalCard === 'function') goalCard(d.goal);
+        const fame = document.getElementById('fame');
+        if (fame) fame.innerHTML = hallRows(d);
+        if (typeof walletRanks === 'function' && document.getElementById('liveRanks')) {
+          walletRanks(d.users, d.unit, previous.users, before, d.admin ? null : d.name, 0);
+        }
+        return;
+      }
+
+      renderMain(d, { op, previous, before, gain });
+
+      if (temporaryPin) tempPinModal(temporaryPin);
+
+      if (op === 'give' && sent) {
+        if (typeof award === 'function') {
+          award('send', data.n * sent, d.unit, '지급 완료', sent + '명에게 각 ' + data.n + '개씩 선물했어요');
+        }
+        window.xmasSound?.chime?.('give');
+      } else if (gain > 0) {
+        const balEl = document.getElementById('hero-bal');
+        if (typeof rollTalent === 'function') rollTalent(balEl, Math.max(0, d.bal - gain), d.bal, '', 4200);
+        if (typeof award === 'function') {
+          award(
+            'receive',
+            gain,
+            d.unit,
+            welcome ? '그동안 쌓인 ' + d.unit : d.unit + ' 도착!',
+            (batch?.count > 1 ? batch.count + '건을 받았어요.\\n' : head?.n === gain && head.msg ? head.msg + '\\n' : '') +
+              '현재 잔액 ' + d.bal.toLocaleString('ko-KR') + ' ' + d.unit,
+            balEl
+          );
+        }
+        window.xmasSound?.chime?.('receive');
+      } else if (!d.admin && previous && previous.bal !== d.bal) {
+        const balEl = document.getElementById('hero-bal');
+        if (typeof rollTalent === 'function') rollTalent(balEl, previous.bal, d.bal, '', 0);
+      } else if (['add', 'settings', 'role', 'preset', 'item', 'goal', 'redeem', 'void', 'fulfill', 'refund', 'remove'].includes(op)) {
+        note('저장했어요.', 'ok');
+        if (op === 'redeem') window.xmasSound?.chime?.('ok');
+      } else if (op === 'import') {
+        note(d.issued + '명 등록 완료했어요.', 'ok');
+      }
+    } catch {
+      if (!last && op === 'view') {
+        root.innerHTML =
+          '<div class="loading-card">' +
+          '<img class="empty-illus" src="/assets/xmas-gift.webp" alt="" width="88" height="88">' +
+          '<h1>지갑을 열지 못했어요</h1>' +
+          '<button type="button" class="btn btn-pine" data-action="retry-view">다시 시도</button></div>';
+      }
+      note(op === 'give' ? '지급 내역을 먼저 확인해 주세요. 중복 지급될 수 있어요.' : '서버 연결을 확인해 주세요.', 'error');
+    } finally {
+      busy = false;
+      root.removeAttribute('aria-busy');
+    }
+  }
+
+  /* =========================================================
+     5. PASSWORD MATCH VALIDATOR & EXCEL BACKUP BUILDER
+     ========================================================= */
+  function checkPair(f) {
+    const formId = f?.getAttribute?.('id');
+    if (!f || !['activate', 'setup'].includes(formId)) return true;
+    const a = f.elements.p.value;
+    const b = f.elements.repeat.value;
+    const ok = a.length >= 10 && a.length <= 128 && a === b;
+    const out = f.querySelector('#match');
+    const spaces = (s) => s.trim() !== s;
+    const msg =
+      !a && !b
+        ? '새 비밀번호를 두 번 입력해 주세요.'
+        : !b
+          ? '확인 칸에도 입력해 주세요.'
+          : a !== b
+            ? spaces(a) || spaces(b)
+              ? '앞뒤 공백을 확인해 주세요.'
+              : a.toLowerCase() === b.toLowerCase()
+                ? '대소문자가 달라요.'
+                : '두 비밀번호가 달라요. 두 칸 보기를 눌러 확인하세요.'
+            : ok
+              ? '두 비밀번호가 일치해요.'
+              : '두 칸은 같아요. 새 비밀번호를 10~128자로 입력하세요.';
+    const text = '새 비밀번호 ' + Array.from(a).length + '자 · 확인 ' + Array.from(b).length + '자 — ' + msg;
+    if (out) {
+      out.className = 'status-note' + (ok ? ' is-ok' : a && b ? ' is-err' : '');
+      out.innerHTML = (ok ? ICONS.check : ICONS.alert) + '<span>' + esc(text) + '</span>';
+    }
+    const submitBtn = f.querySelector('button:not([type]), button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = !ok;
+    return ok;
+  }
+
+  async function downloadBook() {
+    const d = await request({ op: 'export', key: sessionStorage.talentKey });
+    if (!d.logs) return note('관리자 로그인을 확인해 주세요.', 'error');
+    const sheets = [
+      ['지급 내역', [['지급 일시 (한국)', '이름', '수량', '지급 사유', '지급자', '상태', '취소 사유', '취소 일시'], ...d.logs.map((x) => [stamp(x.t), x.name, x.n, x.msg, x.actor || '기존 관리자', x.voided ? '취소' : '지급', x.voided?.msg || '', x.voided ? stamp(x.voided.t) : ''])]],
+      ['잔액', [['이름', '잔액', '권한'], ...d.members]],
+      ['교환', [['신청 일시', '이름', '상품', '가격', '상태', '처리 일시'], ...d.orders.map((x) => [stamp(x.t), x.name, x.label, x.n, x.state, x.done ? stamp(x.done) : ''])]],
+      ['관리 이력', [['일시', '처리자', '내용'], ...d.audit.map((x) => [stamp(x.t), x.actor, x.note])]]
+    ];
+    const ns = 'http://schemas.openxmlformats.org/';
+    const mainNs = ns + 'spreadsheetml/2006/main';
+    const relNs = ns + 'officeDocument/2006/relationships';
+    const relsNs = ns + 'package/2006/relationships';
+    const type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.';
+    const files = {
+      '[Content_Types].xml':
+        '<Types xmlns="' + ns + 'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="' + type + 'sheet.main+xml"/>' +
+        sheets.map((_, i) => '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="' + type + 'worksheet+xml"/>').join('') + '</Types>',
+      '_rels/.rels': '<Relationships xmlns="' + relsNs + '"><Relationship Id="r1" Type="' + relNs + '/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+      'xl/workbook.xml': '<workbook xmlns="' + mainNs + '" xmlns:r="' + relNs + '"><sheets>' + sheets.map(([s], i) => '<sheet name="' + esc(s) + '" sheetId="' + (i + 1) + '" r:id="r' + i + '"/>').join('') + '</sheets></workbook>',
+      'xl/_rels/workbook.xml.rels': '<Relationships xmlns="' + relsNs + '">' + sheets.map((_, i) => '<Relationship Id="r' + i + '" Type="' + relNs + '/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>').join('') + '</Relationships>'
+    };
+    sheets.forEach(([, rows], i) => {
+      files['xl/worksheets/sheet' + (i + 1) + '.xml'] =
+        '<worksheet xmlns="' + mainNs + '"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="8" width="28" customWidth="1"/></cols><sheetData>' +
+        rows
+          .map(
+            (row) =>
+              '<row>' +
+              row
+                .map((v) =>
+                  typeof v === 'number'
+                    ? '<c><v>' + v + '</v></c>'
+                    : '<c t="inlineStr"><is><t xml:space="preserve">' + esc(v).replace(/[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f]/g, '') + '</t></is></c>'
+                )
+                .join('') +
+              '</row>'
+          )
+          .join('') +
+        '</sheetData></worksheet>';
+    });
+    const enc = new TextEncoder();
+    const word = (x) => [x & 255, (x >>> 8) & 255];
+    const dLong = (x) => [...word(x), ...word(x >>> 16)];
+    const pieces = [];
+    const central = [];
+    let offset = 0;
+    for (const [file, xml] of Object.entries(files)) {
+      const bytes = enc.encode(xml);
+      const fname = enc.encode(file);
+      let crc = -1;
+      for (const b of bytes) {
+        crc ^= b;
+        for (let i = 0; i < 8; i++) crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
+      }
+      const meta = [20, 0, 0, 0, 0, 0, 0, 0, 33, 0, ...dLong(~crc), ...dLong(bytes.length), ...dLong(bytes.length), ...word(fname.length), 0, 0];
+      const head = new Uint8Array([80, 75, 3, 4, ...meta, ...fname]);
+      pieces.push(head, bytes);
+      central.push(80, 75, 1, 2, 20, 0, ...meta, ...Array(10).fill(0), ...dLong(offset), ...fname);
+      offset += head.length + bytes.length;
+    }
+    const cnt = word(pieces.length / 2);
+    const blob = new Blob([...pieces, new Uint8Array(central), new Uint8Array([80, 75, 5, 6, 0, 0, 0, 0, ...cnt, ...cnt, ...dLong(central.length), ...dLong(offset), 0, 0])], { type: type + 'sheet' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '달란트_운영기록.xlsx';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  }
+
+  /* =========================================================
+     6. EVENT WIRING
+     ========================================================= */
+  for (const ev of ['input', 'change', 'focusin', 'pageshow']) window.addEventListener(ev, syncLogin);
+  setInterval(() => {
+    if (!document.hidden) syncLogin();
+    const pairForm = document.querySelector('form#setup, form#activate');
+    if (pairForm && !document.hidden) checkPair(pairForm);
+  }, 500);
+
+  for (const ev of ['input', 'change', 'compositionend', 'focusout']) {
+    document.addEventListener(ev, (e) => {
+      const f = e.target?.form;
+      if (f) checkPair(f);
+    });
+  }
+
+  document.addEventListener('input', (e) => {
+    const t = e.target;
+    if (t.id === 'search') {
+      const q = t.value.trim();
+      for (const l of document.querySelectorAll('.choices label')) {
+        l.hidden = q ? !l.textContent.includes(q) : false;
+      }
+      return;
+    }
+    if (t.name === 'recipient') {
+      selection();
+      return;
+    }
+    const formId = t.form?.getAttribute?.('id');
+    if (formId === 'settings') {
+      const pTeam = document.getElementById('preview-team');
+      const pUnit = document.getElementById('preview-unit');
+      if (pTeam) pTeam.textContent = t.form.elements.name.value.trim() || '우리 부서';
+      if (pUnit) pUnit.textContent = t.form.elements.unit.value.trim() || '달란트';
+    }
+  });
+
+  document.addEventListener('change', async (e) => {
+    const t = e.target;
+    if (t.id === 'showBoth' && t.form) {
+      for (const name of ['p', 'repeat']) t.form.elements[name].type = t.checked ? 'text' : 'password';
+      return;
+    }
+    if (t.id !== 'roster' || !t.files.length) return;
+    try {
+      const members = JSON.parse(await t.files[0].text());
+      if (!Array.isArray(members) || !members.length) {
+        t.value = '';
+        return note('등록 파일을 확인해 주세요.', 'error');
+      }
+      const ok = await confirmModal({
+        title: '명단 일괄 등록',
+        subtitle: members.length + '명의 생일 인증 정보를 등록할까요?',
+        illus: '/assets/xmas-coin.webp',
+        rows: [
+          { label: '등록 대상', value: members.length + '명' },
+          { label: '안내', value: '이미 설정한 비밀번호는 유지됩니다' }
+        ],
+        confirmLabel: '등록하기',
+        confirmClass: 'btn-pine'
+      });
+      if (ok) await call('import', { members });
+    } catch {
+      note('등록 파일을 확인해 주세요.', 'error');
+    } finally {
+      t.value = '';
+    }
+  });
+
+  document.addEventListener('dragover', (e) => {
+    const dz = e.target.closest('#roster-drop');
+    if (dz) dz.classList.add('is-drag');
+  });
+  document.addEventListener('dragleave', (e) => {
+    const dz = e.target.closest('#roster-drop');
+    if (dz) dz.classList.remove('is-drag');
+  });
+  document.addEventListener('drop', (e) => {
+    const dz = e.target.closest('#roster-drop');
+    if (dz) dz.classList.remove('is-drag');
+  });
+
+  document.addEventListener('click', async (e) => {
+    window.xmasSound?.unlock?.();
+
+    const pwBtn = e.target.closest('[data-toggle-pw]');
+    if (pwBtn) {
+      const inp = pwBtn.parentElement?.querySelector('input');
+      if (inp) {
+        const show = inp.type === 'password';
+        inp.type = show ? 'text' : 'password';
+        pwBtn.innerHTML = show ? ICONS.eyeOff : ICONS.eye;
+        pwBtn.setAttribute('aria-label', show ? '비밀번호 숨기기' : '비밀번호 보기');
+      }
+      return;
+    }
+
+    const screenBtn = e.target.closest('[data-screen]');
+    if (screenBtn) {
+      screen(screenBtn.getAttribute('data-screen'));
+      return;
+    }
+
+    const navBtn = e.target.closest('[data-nav]');
+    if (navBtn && last) {
+      currentTab = navBtn.getAttribute('data-nav');
+      renderMain(last, { op: 'nav' });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    const actBtn = e.target.closest('[data-action]');
+    if (actBtn) {
+      const act = actBtn.getAttribute('data-action');
+      if (act === 'logout') call('logout');
+      else if (act === 'retry-view') call('view');
+      else if (act === 'toggle-snow') {
+        const on = window.xmasSnow?.toggle?.();
+        note(on ? '성탄절 눈 내리기 효과를 켰어요.' : '눈 내리기 효과를 껐어요.', 'info');
+        if (last) renderMain(last, { op: 'fx' });
+      } else if (act === 'toggle-sound') {
+        const on = window.xmasSound?.toggle?.();
+        note(on ? '성탄 알림음을 켰어요.' : '알림음을 껐어요.', 'info');
+        if (last) renderMain(last, { op: 'fx' });
+      }
+      return;
+    }
+
+    const b = e.target.closest('button');
+    if (!b || busy) return;
+
+    if (b.id === 'loadMore' && last) {
+      limit += 100;
+      const rec = document.getElementById('recent');
+      if (rec) rec.innerHTML = records(last);
+      return;
+    }
+    if (b.id === 'download') {
+      return downloadBook().catch(() => note('엑셀 저장을 다시 시도해 주세요.', 'error'));
+    }
+    if (b.id === 'selectAll') {
+      const boxes = Array.from(document.querySelectorAll('.choices label:not([hidden]) input'));
+      const value = !boxes.every((x) => x.checked);
+      boxes.forEach((x) => (x.checked = value));
+      selection();
+      b.textContent = value ? '선택 해제' : '전체 선택';
+      return;
+    }
+    if (b.dataset.preset !== undefined && last) {
+      const x = last.presets[b.dataset.preset];
+      if (x && b.form) {
+        b.form.elements.n.value = x.n;
+        b.form.elements.msg.value = x.label;
+      }
+      return;
+    }
+    if (b.dataset.step !== undefined && b.form) {
+      const delta = Number(b.dataset.step);
+      const cur = Number(b.form.elements.n.value) || 0;
+      b.form.elements.n.value = String(Math.min(99999, Math.max(1, cur + delta)));
+      return;
+    }
+    if (b.dataset.amount !== undefined && b.form) {
+      b.form.elements.n.value = b.dataset.amount;
+      return;
+    }
+
+    const { op, id, kind } = b.dataset;
+    if (!op) return;
+
+    const data = { id, kind };
+    if (op === 'redeem' && last) {
+      const x = last.items.find((it) => it.id === id);
+      if (!x) return;
+      data.n = x.n;
+      const ok = await confirmModal({
+        title: x.label + ' 교환 신청',
+        subtitle: '교환을 신청할까요? 잔액에서 차감됩니다.',
+        illus: '/assets/xmas-gift.webp',
+        rows: [
+          { label: '상품명', value: x.label },
+          { label: '필요 수량', value: x.n.toLocaleString('ko-KR') + ' ' + last.unit },
+          { label: '교환 후 잔액', value: Math.max(0, last.bal - x.n).toLocaleString('ko-KR') + ' ' + last.unit }
+        ],
+        confirmLabel: '교환 신청',
+        confirmClass: 'btn-berry'
+      });
+      if (ok) await call(op, data);
+      return;
+    }
+
+    if (op === 'void' && last) {
+      const x = last.logs.find((l) => l.ref === id);
+      if (!x) return;
+      const reason = await confirmModal({
+        title: '지급 취소',
+        subtitle: x.name + '님의 잔액에서 ' + x.n + ' ' + last.unit + '을 회수할까요?',
+        illus: '/assets/xmas-coin.webp',
+        rows: [
+          { label: '대상', value: x.name },
+          { label: '회수 수량', value: x.n.toLocaleString('ko-KR') + ' ' + last.unit },
+          { label: '기존 사유', value: x.msg || '(없음)' }
+        ],
+        promptLabel: '지급 취소 사유',
+        promptPlaceholder: '예) 중복 지급 정정',
+        confirmLabel: '회수하기',
+        confirmClass: 'btn-berry'
+      });
+      if (!reason) return;
+      data.msg = reason;
+      await call(op, data);
+      return;
+    }
+
+    const ok = await confirmModal({
+      title: b.textContent + ' 확인',
+      subtitle: b.textContent + ' 처리할까요?',
+      illus: '/assets/xmas-coin.webp',
+      confirmLabel: b.textContent,
+      confirmClass: op === 'refund' || op === 'remove' ? 'btn-berry' : 'btn-pine'
+    });
+    if (ok) await call(op, data);
+  });
+
+  document.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    if (busy || !checkPair(f)) return;
+    window.xmasSound?.unlock?.();
+
+    const op = f.getAttribute('id');
+    const v = Object.fromEntries(new FormData(f));
+    if (v.n !== undefined && v.n !== '') v.n = Number(v.n);
+
+    if (op === 'give') {
+      const people = chosen();
+      if (!people.length) return note('받는 사람을 선택해 주세요.', 'error');
+      v.ids = people.map((x) => x.value);
+      delete v.recipient;
+      const names = people.map((x) => x.parentElement.textContent.trim());
+      const nameSummary = names.length > 4 ? names.slice(0, 4).join(', ') + ' 외 ' + (names.length - 4) + '명' : names.join(', ');
+      const ok = await confirmModal({
+        title: (last?.unit || '달란트') + ' 선물 보내기',
+        subtitle: people.length + '명에게 각각 ' + v.n + '개씩 총 ' + (people.length * v.n).toLocaleString('ko-KR') + '개를 지급할까요?',
+        illus: '/assets/xmas-gift.webp',
+        rows: [
+          { label: '받는 사람', value: nameSummary },
+          { label: '1인당 수량', value: '+' + v.n.toLocaleString('ko-KR') + ' ' + (last?.unit || '달란트') },
+          { label: '총 지급량', value: (people.length * v.n).toLocaleString('ko-KR') + ' ' + (last?.unit || '달란트') },
+          { label: '사유/메시지', value: v.msg?.trim() || '(메시지 없음)' }
+        ],
+        confirmLabel: '지급하기',
+        confirmClass: 'btn-berry'
+      });
+      if (!ok) return;
+    }
+
+    if (['reset', 'role'].includes(op)) {
+      const targetName = f.elements.id.selectedOptions?.[0]?.textContent || '';
+      const ok = await confirmModal({
+        title: op === 'role' ? '권한 변경' : '비밀번호 초기화',
+        subtitle: targetName + '님의 ' + (op === 'role' ? '권한을 변경할까요?' : '비밀번호를 초기화하고 모든 세션과 지급 권한을 해제할까요?'),
+        illus: '/assets/xmas-coin.webp',
+        confirmLabel: op === 'role' ? '권한 변경' : '초기화',
+        confirmClass: op === 'reset' ? 'btn-berry' : 'btn-pine'
+      });
+      if (!ok) return;
+    }
+
+    await call(op, v);
+  });
+
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted && last) {
+      returning = true;
+      call();
+    }
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) returning = true;
+    else if (last && !busy) call();
+  });
+
+  call();
+  setInterval(() => {
+    if (last && !document.hidden && !busy) call();
+  }, 5000);
+})();
+`;
