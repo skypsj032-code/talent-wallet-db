@@ -1045,6 +1045,10 @@ export const CLIENT_SCRIPT = `
 
       pending = {};
       sessionStorage.talentKey = d.key;
+      if (new URLSearchParams(location.search).get('return') === 'bingo') {
+        location.replace('/bingo');
+        return;
+      }
       if (['login', 'setup', 'activate'].includes(op)) {
         currentTab = d.admin ? 'give' : 'wallet';
         note('');

@@ -1,3 +1,4 @@
+import { bingo } from './bingo.mjs';
 import { walletArt } from './wallet-art.js';
 import { serveAsset } from './assets.js';
 import { goals } from './goals.js';
@@ -50,6 +51,7 @@ const html = `<!doctype html>
 export default {
   fetch(request, env) {
     const { pathname } = new URL(request.url);
+    if (pathname === '/bingo' || pathname === '/bingo/') return bingo(request, env).catch(() => Response.json({error:'저장 상태를 확인하려면 새로고침해 주세요.'},{status:500}));
     if (pathname === '/wallet-3d-v1.webp') return walletArt();
     if (pathname === '/favicon.ico') {
       return new Response(FAVICON_SVG, {
