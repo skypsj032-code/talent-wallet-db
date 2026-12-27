@@ -50,6 +50,8 @@ export const CLIENT_SCRIPT = `
   let pending = {};
   let limit = 100;
   let currentTab = '';
+  let nameReviewNotes = [];
+  let nameDeclaredCount = null;
   const openDrawers = new Set(['goal']);
 
   const QUICK_AMOUNTS = [1, 5, 10, 20];
@@ -123,14 +125,20 @@ export const CLIENT_SCRIPT = `
       const box = label.querySelector('input[name="recipient"]');
       return { id: box.value, name: label.querySelector('span').textContent, disabled: box.disabled };
     });
+    // Include the sender in matching even though self-awards are disabled. This
+    // prevents a short name from accidentally matching another same-name member.
+    if (last && !last.admin && last.canGive) {
+      const self = last.users.find((member) => member.name === last.name);
+      if (self && !members.some((member) => member.id === self.id)) members.push({ id: self.id, name: self.name, disabled: true });
+    }
     const result = resolveRecipientNames(raw, members);
     const shortList = (items) => items.slice(0, 6).join(', ') + (items.length > 6 ? ' 외 ' + (items.length - 6) + '명' : '');
     const errors = [];
-    if (!result.count) errors.push('선택할 이름을 입력해 주세요');
+    if (!result.count && !result.review.length) errors.push('선택할 이름을 입력해 주세요');
     if (result.count > 150) errors.push('한 번에 최대 150명까지 선택할 수 있어요');
     if (result.missing.length) errors.push('명단에서 찾지 못한 이름: ' + shortList(result.missing));
-    if (result.ambiguous.length) errors.push('동명이인 확인 필요: ' + shortList(result.ambiguous));
-    if (result.unavailable.length) errors.push('선택할 수 없는 이름: ' + shortList(result.unavailable));
+    if (result.ambiguous.length) errors.push('이름 확인 필요: ' + shortList(result.ambiguousDetails.map((item) => item.name + ' (' + item.candidates.join(', ') + ')')));
+    if (result.unavailable.length) errors.push('선택할 수 없는 이름(본인 지급 제한 등): ' + shortList(result.unavailable));
     if (errors.length) {
       if (feedback) { feedback.className = 'name-feedback is-error'; feedback.textContent = errors.join(' · '); }
       input.focus();
@@ -142,13 +150,28 @@ export const CLIENT_SCRIPT = `
       const box = label.querySelector('input[name="recipient"]');
       if (ids.has(box.value) && !box.disabled) box.checked = true;
     }
+    if (result.header?.onePer) {
+      const amount = document.getElementById('give-n');
+      const reason = document.getElementById('give-msg');
+      if (amount && !amount.value) amount.value = '1';
+      if (reason && !reason.value.trim()) reason.value = result.header.label;
+    }
+    if (result.header?.expected != null) nameDeclaredCount = result.header.expected;
+    for (const item of result.review) {
+      if (!nameReviewNotes.some((previous) => previous.name === item.name && previous.note === item.note)) nameReviewNotes.push(item);
+    }
     selection();
     input.value = '';
     if (feedback) {
-      feedback.className = 'name-feedback is-ok';
+      const mismatch = nameDeclaredCount != null && nameDeclaredCount !== chosen().length;
+      feedback.className = 'name-feedback ' + (result.review.length || mismatch ? 'is-warning' : 'is-ok');
       feedback.textContent = result.ids.length + '명을 선택했어요. 현재 총 ' + chosen().length + '명' +
-        (result.duplicates ? ' · 중복 입력 ' + result.duplicates + '건 제외' : '');
+        (nameDeclaredCount != null ? ' · 원문 ' + nameDeclaredCount + '명' : '') +
+        (result.duplicates ? ' · 중복 입력 ' + result.duplicates + '건 제외' : '') +
+        (result.review.length ? ' · 확인 필요(자동 선택 안 됨): ' + result.review.map((item) => item.name + ' — ' + item.note).join(', ') : '') +
+        (mismatch ? ' · 원문과 선택 인원이 달라요.' : '');
     }
+    if (result.review.length) note('확인이 필요한 메모가 있어요. 선택된 이름을 확인해 주세요.', 'info');
     return true;
   }
 
@@ -504,7 +527,8 @@ export const CLIENT_SCRIPT = `
       '<div class="field name-batch">' +
       '<label class="field-label" for="give-names"><span>이름으로 여러 명 선택</span><span class="field-hint">선택 사항</span></label>' +
       '<textarea id="give-names" class="input name-batch-input" rows="3" placeholder="예) 홍길동, 김사랑, 이은혜" aria-describedby="name-batch-help name-feedback"></textarea>' +
-      '<p id="name-batch-help" class="name-batch-help">쉼표, 띄어쓰기 또는 줄바꿈으로 이름을 구분해 주세요.</p>' +
+      '<p id="name-batch-help" class="name-batch-help">카톡 명단을 그대로 붙여넣어도 돼요. 성을 뺀 이름은 한 사람으로 확인될 때 선택해요.</p>' +
+      '<p class="name-batch-help">1~3부예배 명단은 사유와 1인당 1달란트가 기본 입력돼요. 직접 바꿀 수 있어요.</p>' +
       '<button type="button" class="btn-sm is-pine name-batch-button" id="applyNames">이름으로 선택</button>' +
       '<p id="name-feedback" class="name-feedback" role="status" aria-live="polite"></p>' +
       '</div>' +
@@ -1079,6 +1103,7 @@ export const CLIENT_SCRIPT = `
       delete d.clearedAllLogs;
       const sent = d.sent;
       delete d.sent;
+      if (op === 'give' && sent) { nameReviewNotes = []; nameDeclaredCount = null; }
 
       if (d.verified) {
         pending = { name: data.name, pin: data.p ?? data.pin };
@@ -1092,6 +1117,8 @@ export const CLIENT_SCRIPT = `
         pending = {};
         currentTab = '';
         limit = 100;
+        nameReviewNotes = [];
+        nameDeclaredCount = null;
         screen(d.setup ? 'waiting' : 'member');
         if (op === 'logout') note('안전하게 로그아웃했어요.', 'ok');
         return;
@@ -1395,6 +1422,13 @@ export const CLIENT_SCRIPT = `
     if (t.id === 'give-names') {
       const feedback = document.getElementById('name-feedback');
       if (feedback) { feedback.className = 'name-feedback'; feedback.textContent = ''; }
+      const parsed = resolveRecipientNames(t.value, []);
+      if (parsed.header?.onePer) {
+        const amount = document.getElementById('give-n');
+        const reason = document.getElementById('give-msg');
+        if (amount && !amount.value) amount.value = '1';
+        if (reason && !reason.value.trim()) reason.value = parsed.header.label;
+      }
       return;
     }
     if (t.id === 'search') {
@@ -1691,6 +1725,8 @@ export const CLIENT_SCRIPT = `
 
     if (op === 'give') {
       if (!applyNameList()) return;
+      v.n = Number(f.elements.n.value);
+      v.msg = f.elements.msg.value;
       const people = chosen();
       if (!people.length) return note('받는 사람을 선택해 주세요.', 'error');
       v.ids = people.map((x) => x.value);
@@ -1702,15 +1738,23 @@ export const CLIENT_SCRIPT = `
         return name + (role ? ' (' + role + ')' : '');
       });
       const nameSummary = names.join(', ');
+      const selectedIds = new Set(people.map((person) => person.value));
+      const reviewSummary = nameReviewNotes.map((item) => {
+        const selected = item.candidates.some((candidate) => selectedIds.has(candidate.id));
+        return item.name + (selected ? ' (선택됨)' : ' (제외)') + ' · ' + item.note;
+      }).join(' / ');
+      const countMismatch = nameDeclaredCount != null && nameDeclaredCount !== people.length;
       const ok = await confirmModal({
         title: (last?.unit || '달란트') + ' 선물 보내기',
-        subtitle: people.length + '명에게 각각 ' + v.n + '개씩 총 ' + (people.length * v.n).toLocaleString('ko-KR') + '개를 지급할까요?',
+        subtitle: people.length + '명에게 각각 ' + v.n + '개씩 총 ' + (people.length * v.n).toLocaleString('ko-KR') + '개를 지급할까요?' + (reviewSummary || countMismatch ? ' 확인이 필요한 내용이 있어요.' : ''),
         illus: '/assets/xmas-gift.webp',
         rows: [
           { label: '받는 사람', value: nameSummary, scroll: true },
           { label: '1인당 수량', value: '+' + v.n.toLocaleString('ko-KR') + ' ' + (last?.unit || '달란트') },
           { label: '총 지급량', value: (people.length * v.n).toLocaleString('ko-KR') + ' ' + (last?.unit || '달란트') },
-          { label: '사유/메시지', value: v.msg?.trim() || '(메시지 없음)' }
+          { label: '사유/메시지', value: v.msg?.trim() || '(메시지 없음)' },
+          ...(countMismatch ? [{ label: '원문 인원 확인', value: '원문 ' + nameDeclaredCount + '명 · 현재 선택 ' + people.length + '명' }] : []),
+          ...(reviewSummary ? [{ label: '확인 필요한 메모', value: reviewSummary, scroll: true }] : [])
         ],
         confirmLabel: '지급하기',
         confirmClass: 'btn-berry'

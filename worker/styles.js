@@ -896,6 +896,7 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
 .name-feedback:empty { display: none; }
 .name-feedback.is-error { color: var(--red-deep); }
 .name-feedback.is-ok { color: var(--green); }
+.name-feedback.is-warning { color: var(--gold-ink); }
 .give-sel-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .give-sel-bar b { font-size: 13.5px; color: var(--ink); font-variant-numeric: tabular-nums; }
 
