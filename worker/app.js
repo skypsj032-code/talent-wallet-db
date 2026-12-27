@@ -19,6 +19,20 @@ const html = `<!doctype html>
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>우리 부서 달란트 · 성탄절 에디션</title>
   <meta name="description" content="전도4부 성탄절 달란트 지갑 · 실시간 선물, 보상 상점, 공동 목표와 현황판">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="전도4부 달란트">
+  <meta property="og:title" content="전도4부 달란트 🎁">
+  <meta property="og:description" content="함께 모이고 나누며 차곡차곡 쌓아가는 우리 부서 달란트 ✨">
+  <meta property="og:url" content="https://talent-wallet-db.search-trends.workers.dev/">
+  <meta property="og:image" content="https://skypsj032-code.github.io/talent-wallet/og-preview-2027.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1734">
+  <meta property="og:image:height" content="907">
+  <meta property="og:image:alt" content="달란트 동전이 담긴 초록색 지갑과 전도4부 달란트 제목">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="전도4부 달란트 🎁">
+  <meta name="twitter:description" content="함께 모이고 나누며 차곡차곡 쌓아가는 우리 부서 달란트 ✨">
+  <meta name="twitter:image" content="https://skypsj032-code.github.io/talent-wallet/og-preview-2027.jpg">
   <meta name="theme-color" content="#FFFDF8">
   <link rel="icon" type="image/svg+xml" href="${FAVICON_DATA_URI}">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
