@@ -931,6 +931,7 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
 }
 
 .choices input { width: 17px; height: 17px; margin: 0; flex-shrink: 0; accent-color: var(--green); }
+.recipient-role { margin-left: auto; padding: 2px 6px; border-radius: 6px; background: var(--gold-wash); color: var(--gold-ink); font-size: 11px; white-space: nowrap; }
 
 .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 

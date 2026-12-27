@@ -133,5 +133,5 @@ if(!admin&&claimAwards===true&&['view','login','activate'].includes(op)){
  try{batch=await collect(DB,'live:'+me.id,history)}catch{console.error('Award receipt pending')}
 }
 const extra=extras(d,me)
-return send({...extra,...outcome,publicNames:admin?Boolean(d.publicNames):undefined,batch,issued,key,admin,team:d.team,unit:d.unit,name:me.name,bal:me.bal,users:d.users.slice(1).filter(u=>extra.canGive||u.bal>0).map(({id,name,bal,staff,birthHash})=>({id:extra.canGive?id:'',name,bal,staff:admin?staff:undefined,hasBirth:admin?Boolean(birthHash):undefined})).sort((a,b)=>b.bal-a.bal),logs:history.slice(0,admin?history.length:100).map((x,i)=>({...x,ref:admin?ref(x,i,d):undefined,token:undefined}))})
+return send({...extra,...outcome,publicNames:admin?Boolean(d.publicNames):undefined,batch,issued,key,admin,team:d.team,unit:d.unit,name:me.name,bal:me.bal,users:d.users.slice(1).filter(u=>extra.canGive||u.bal>0).map(({id,name,bal,staff,birthHash})=>({id:extra.canGive?id:'',name,bal,staff:extra.canGive?staff:undefined,hasBirth:admin?Boolean(birthHash):undefined})).sort((a,b)=>b.bal-a.bal),logs:history.slice(0,admin?history.length:100).map((x,i)=>({...x,ref:admin?ref(x,i,d):undefined,token:undefined}))})
 }}

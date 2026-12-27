@@ -513,7 +513,7 @@ export const CLIENT_SCRIPT = `
       '<div class="search-box">' + ICONS.search + '<input type="search" id="search" class="input" placeholder="이름 검색…" aria-label="수신자 검색"></div>' +
       '<div class="choices">' +
       list
-        .map((x) => '<label><input type="checkbox" name="recipient" value="' + esc(x.id) + '"><span>' + esc(x.name) + '</span></label>')
+        .map((x) => '<label><input type="checkbox" name="recipient" value="' + esc(x.id) + '"><span class="recipient-name">' + esc(x.name) + '</span>' + (x.staff ? '<small class="recipient-role">' + esc(x.staff) + '</small>' : '') + '</label>')
         .join('') +
       '</div>' +
       (list.length ? '' : '<p class="panel-sub">지급할 수 있는 부서원이 아직 없어요.</p>') +
@@ -710,7 +710,7 @@ export const CLIENT_SCRIPT = `
       ) +
       '<section class="panel anim-in d3">' +
       '<div class="panel-head"><div class="panel-title-wrap"><h2 class="panel-title">' + ICONS.shield + '<span>권한 및 비밀번호 관리</span></h2></div><span class="count-pill">운영진 ' + staffList.length + '명</span></div>' +
-      '<p class="panel-sub" style="margin-top:-6px">부장·조장·헬퍼는 다른 부서원에게 지급할 수 있어요.</p>' +
+      '<p class="panel-sub" style="margin-top:-6px">부장·조장·헬퍼도 달란트를 받을 수 있고, 다른 부서원에게 지급할 수 있어요. 로그인 설정을 마친 부서원에게 직급을 지정해 주세요.</p>' +
       '<form id="role">' +
       '<div class="field"><label class="field-label" for="role-id"><span>부서원</span></label><select id="role-id" class="select" name="id" required><option value="">선택</option>' + opts + '</select></div>' +
       '<div class="field"><label class="field-label" for="role-val"><span>권한</span></label><select id="role-val" class="select" name="role"><option value="">부서원 (지급 권한 없음)</option><option>부장</option><option>조장</option><option>헬퍼</option></select></div>' +
@@ -1695,7 +1695,12 @@ export const CLIENT_SCRIPT = `
       if (!people.length) return note('받는 사람을 선택해 주세요.', 'error');
       v.ids = people.map((x) => x.value);
       delete v.recipient;
-      const names = people.map((x) => x.parentElement.textContent.trim());
+      const names = people.map((x) => {
+        const label = x.parentElement;
+        const name = label.querySelector('.recipient-name')?.textContent.trim() || '';
+        const role = label.querySelector('.recipient-role')?.textContent.trim();
+        return name + (role ? ' (' + role + ')' : '');
+      });
       const nameSummary = names.join(', ');
       const ok = await confirmModal({
         title: (last?.unit || '달란트') + ' 선물 보내기',
