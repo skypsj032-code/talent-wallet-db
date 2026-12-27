@@ -47,6 +47,8 @@ export const CLIENT_SCRIPT = `
   let pending = {};
   let limit = 100;
   let currentTab = '';
+  let meetingRequest = 0;
+  let meetingTimer = null;
   const openDrawers = new Set(['goal']);
 
   const QUICK_AMOUNTS = [1, 5, 10, 20];
@@ -94,15 +96,67 @@ export const CLIENT_SCRIPT = `
     return new Date(t).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' });
   }
 
-  const chosen = () => Array.from(document.querySelectorAll('.choices input:checked'));
+  const chosen = () => Array.from(document.querySelectorAll('.choices input:checked:not(:disabled)'));
   function selection() {
     const el = document.getElementById('selected');
     if (el) el.textContent = '받는 사람 ' + chosen().length + '명';
     const sa = document.getElementById('selectAll');
     if (sa) {
-      const visible = Array.from(document.querySelectorAll('.choices label:not([hidden]) input'));
+      const visible = Array.from(document.querySelectorAll('.choices label:not([hidden]) input:not(:disabled)'));
       sa.textContent = visible.length && visible.every((x) => x.checked) ? '선택 해제' : '전체 선택';
     }
+  }
+
+  function clearMeetingMarks() {
+    for (const box of document.querySelectorAll('.choices input')) {
+      box.disabled = false;
+      box.closest('label')?.querySelector('.meeting-paid')?.remove();
+    }
+    selection();
+  }
+
+  function scheduleMeetingCheck() {
+    clearTimeout(meetingTimer);
+    const seq = ++meetingRequest;
+    const enabled = document.getElementById('meeting-enabled');
+    const status = document.getElementById('meeting-status');
+    clearMeetingMarks();
+    if (!enabled?.checked || !status) return;
+    const date = document.getElementById('meeting-date')?.value;
+    const name = document.getElementById('meeting-name')?.value.trim();
+    if (!date || !name) {
+      status.textContent = '날짜와 모임명을 입력하면 지급 여부를 확인해요.';
+      return;
+    }
+    status.textContent = '이미 지급한 부서원을 확인하고 있어요…';
+    meetingTimer = setTimeout(async () => {
+      try {
+        const result = await request({ op: 'meetingStatus', key: sessionStorage.talentKey, meeting: { date, name } });
+        if (seq !== meetingRequest || document.getElementById('meeting-enabled') !== enabled || !enabled.checked) return;
+        if (result.error || result.login || !Array.isArray(result.paidIds)) {
+          status.textContent = '지급 여부를 확인하지 못했어요. 지급할 때 서버에서 다시 확인해요.';
+          return;
+        }
+        const paid = new Set(result.paidIds);
+        let count = 0;
+        for (const box of document.querySelectorAll('.choices input')) {
+          if (!paid.has(box.value)) continue;
+          box.checked = false;
+          box.disabled = true;
+          const mark = document.createElement('small');
+          mark.className = 'meeting-paid';
+          mark.textContent = '지급 완료';
+          box.closest('label')?.append(mark);
+          count++;
+        }
+        status.textContent = count ? '이 모임에 이미 지급한 ' + count + '명은 선택할 수 없어요.' : '이 모임에 지급한 기록이 없어요.';
+        selection();
+      } catch {
+        if (seq === meetingRequest && document.getElementById('meeting-enabled') === enabled) {
+          status.textContent = '지급 여부를 확인하지 못했어요. 지급할 때 서버에서 다시 확인해요.';
+        }
+      }
+    }, 300);
   }
 
   function syncFxTopbar() {
@@ -427,6 +481,7 @@ export const CLIENT_SCRIPT = `
           '<div class="feed-copy">' +
           '<div class="feed-name">' + esc(x.name) + (x.msg ? ' · ' + esc(x.msg) : '') + '</div>' +
           '<div class="feed-time">' + esc(stamp(x.t)) + ' · ' + esc(x.actor || '관리자') + '</div>' +
+          (x.meeting ? '<div class="feed-time">모임 · ' + esc(x.meeting.date) + ' ' + esc(x.meeting.name) + '</div>' : '') +
           (x.voided ? '<div class="feed-msg" style="color:var(--red-deep)">취소됨 · ' + esc(x.voided.msg) + '</div>' : '') +
           '</div></div>' +
           '<div class="feed-right">' +
@@ -454,6 +509,17 @@ export const CLIENT_SCRIPT = `
       '<span class="count-pill">' + list.length + '명</span>' +
       '</div>' +
       '<form id="give">' +
+      '<div class="meeting-box">' +
+      '<label class="meeting-toggle"><input type="checkbox" id="meeting-enabled"><span>모임별 중복 지급 확인</span><small>선택</small></label>' +
+      '<div id="meeting-fields" hidden>' +
+      '<p class="panel-sub">날짜와 모임명이 같으면 이미 지급받은 사람을 제외해요.</p>' +
+      '<div class="meeting-inputs">' +
+      '<div><label class="field-label" for="meeting-date">모임 날짜</label><input class="input" type="date" id="meeting-date" name="meetingDate" disabled></div>' +
+      '<div><label class="field-label" for="meeting-name">모임명</label><input class="input" id="meeting-name" name="meetingName" list="meeting-names" maxlength="40" placeholder="예) 오후 부모임" disabled><datalist id="meeting-names"><option value="오전 부모임"><option value="오후 부모임"><option value="팀 모임"></datalist></div>' +
+      '</div>' +
+      '<p id="meeting-status" class="meeting-status" role="status" aria-live="polite"></p>' +
+      '<p class="meeting-hint">이 기능을 쓰기 전에 지급한 기록은 자동으로 확인되지 않아요.</p>' +
+      '</div></div>' +
       '<div class="field">' +
       '<div class="give-sel-bar"><b id="selected">받는 사람 0명</b><button type="button" class="btn-sm is-pine" id="selectAll">전체 선택</button></div>' +
       '<div class="search-box">' + ICONS.search + '<input type="search" id="search" class="input" placeholder="이름 검색…" aria-label="수신자 검색"></div>' +
@@ -1012,6 +1078,7 @@ export const CLIENT_SCRIPT = `
             '<p style="margin-bottom:16px">' + esc(d.error) + '</p>' +
             '<button type="button" class="btn btn-ink" data-action="retry-view">다시 시도</button></div>';
         }
+        if (op === 'give' && data.meeting) scheduleMeetingCheck();
         return note(d.error, 'error');
       }
 
@@ -1070,6 +1137,7 @@ export const CLIENT_SCRIPT = `
       const formBusy = Boolean(
         modalRoot.innerHTML ||
           document.querySelector('#app form:focus-within, #app details[open]') ||
+          document.getElementById('meeting-enabled')?.checked ||
           chosen().length
       );
       const userMeta = (u) => u.id + ':' + (u.staff || '') + ':' + (u.hasBirth ? 1 : 0);
@@ -1239,7 +1307,7 @@ export const CLIENT_SCRIPT = `
     const d = await request({ op: 'export', key: sessionStorage.talentKey });
     if (!d.logs) return note('관리자 로그인을 확인해 주세요.', 'error');
     const sheets = [
-      ['지급 내역', [['지급 일시 (한국)', '이름', '수량', '지급 사유', '지급자', '상태', '취소 사유', '취소 일시'], ...d.logs.map((x) => [stamp(x.t), x.name, x.n, x.msg, x.actor || '기존 관리자', x.voided ? '취소' : '지급', x.voided?.msg || '', x.voided ? stamp(x.voided.t) : ''])]],
+      ['지급 내역', [['지급 일시 (한국)', '이름', '수량', '지급 사유', '지급자', '상태', '취소 사유', '취소 일시', '모임 날짜', '모임명'], ...d.logs.map((x) => [stamp(x.t), x.name, x.n, x.msg, x.actor || '기존 관리자', x.voided ? '취소' : '지급', x.voided?.msg || '', x.voided ? stamp(x.voided.t) : '', x.meeting?.date || '', x.meeting?.name || ''])]],
       ['잔액', [['이름', '잔액', '권한'], ...d.members]],
       ['교환', [['신청 일시', '이름', '상품', '가격', '상태', '처리 일시'], ...d.orders.map((x) => [stamp(x.t), x.name, x.label, x.n, x.state, x.done ? stamp(x.done) : ''])]],
       ['관리 이력', [['일시', '처리자', '내용'], ...d.audit.map((x) => [stamp(x.t), x.actor, x.note])]]
@@ -1337,6 +1405,10 @@ export const CLIENT_SCRIPT = `
 
   document.addEventListener('input', (e) => {
     const t = e.target;
+    if (t.id === 'meeting-date' || t.id === 'meeting-name') {
+      scheduleMeetingCheck();
+      return;
+    }
     if (t.id === 'search') {
       const q = t.value.trim();
       for (const l of document.querySelectorAll('.choices label')) {
@@ -1360,6 +1432,17 @@ export const CLIENT_SCRIPT = `
 
   document.addEventListener('change', async (e) => {
     const t = e.target;
+    if (t.id === 'meeting-enabled') {
+      const fields = document.getElementById('meeting-fields');
+      const date = document.getElementById('meeting-date');
+      const name = document.getElementById('meeting-name');
+      fields.hidden = !t.checked;
+      date.disabled = name.disabled = !t.checked;
+      date.required = name.required = t.checked;
+      if (t.checked && !date.value) date.value = new Date(Date.now() + 32400000).toISOString().slice(0, 10);
+      scheduleMeetingCheck();
+      return;
+    }
     if (t.id === 'reset-id') {
       const opt = t.selectedOptions?.[0];
       const noBirth = Boolean(opt && opt.value && opt.dataset.hasBirth === '0');
@@ -1478,7 +1561,7 @@ export const CLIENT_SCRIPT = `
       return downloadBook().catch(() => note('엑셀 저장을 다시 시도해 주세요.', 'error'));
     }
     if (b.id === 'selectAll') {
-      const boxes = Array.from(document.querySelectorAll('.choices label:not([hidden]) input'));
+      const boxes = Array.from(document.querySelectorAll('.choices label:not([hidden]) input:not(:disabled)'));
       const value = !boxes.every((x) => x.checked);
       boxes.forEach((x) => (x.checked = value));
       selection();
@@ -1626,6 +1709,12 @@ export const CLIENT_SCRIPT = `
     if (op === 'reset' && !v.pin) delete v.pin;
 
     if (op === 'give') {
+      if (document.getElementById('meeting-enabled')?.checked) {
+        if (!v.meetingDate || !v.meetingName?.trim()) return note('모임 날짜와 모임명을 입력해 주세요.', 'error');
+        v.meeting = { date: v.meetingDate, name: v.meetingName.trim() };
+      }
+      delete v.meetingDate;
+      delete v.meetingName;
       const people = chosen();
       if (!people.length) return note('받는 사람을 선택해 주세요.', 'error');
       v.ids = people.map((x) => x.value);
@@ -1640,7 +1729,8 @@ export const CLIENT_SCRIPT = `
           { label: '받는 사람', value: nameSummary },
           { label: '1인당 수량', value: '+' + v.n.toLocaleString('ko-KR') + ' ' + (last?.unit || '달란트') },
           { label: '총 지급량', value: (people.length * v.n).toLocaleString('ko-KR') + ' ' + (last?.unit || '달란트') },
-          { label: '사유/메시지', value: v.msg?.trim() || '(메시지 없음)' }
+          { label: '사유/메시지', value: v.msg?.trim() || '(메시지 없음)' },
+          ...(v.meeting ? [{ label: '모임', value: v.meeting.date + ' · ' + v.meeting.name }] : [])
         ],
         confirmLabel: '지급하기',
         confirmClass: 'btn-berry'
