@@ -889,6 +889,13 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
 .btn-sm.is-neutral:hover:not(:disabled) { background: var(--tint-hover); color: var(--ink); }
 
 /* Multi-Recipient Picker (.choices) & Preset Chips */
+.name-batch { padding: 13px; border: 1px solid var(--rule); border-radius: var(--r-md); background: var(--tint); }
+.name-batch-input { display: block; height: auto; min-height: 78px; padding: 10px 12px; resize: vertical; line-height: 1.5; background: #FFFFFF; }
+.name-batch-help, .name-feedback { margin: 7px 0 0; color: var(--ink-3); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.name-batch-button { margin-top: 8px; }
+.name-feedback:empty { display: none; }
+.name-feedback.is-error { color: var(--red-deep); }
+.name-feedback.is-ok { color: var(--green); }
 .give-sel-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .give-sel-bar b { font-size: 13.5px; color: var(--ink); font-variant-numeric: tabular-nums; }
 
@@ -1338,6 +1345,7 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
 .modal-row:last-child { padding-bottom: 0; }
 .modal-row span { color: var(--ink-3); flex-shrink: 0; }
 .modal-row strong { text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.modal-row strong.modal-list { max-height: 6em; overflow-y: auto; }
 
 .modal-actions { display: grid; grid-template-columns: 1fr 1.35fr; gap: 10px; }
 

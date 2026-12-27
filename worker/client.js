@@ -1,5 +1,8 @@
+import { RECIPIENT_NAMES_SOURCE } from './recipient-names.js';
+
 export const CLIENT_SCRIPT = `
 (() => {
+  ${RECIPIENT_NAMES_SOURCE}
   const root = document.getElementById('app');
   const toastEl = document.getElementById('toast');
   const modalRoot = document.getElementById('modal-root');
@@ -105,6 +108,50 @@ export const CLIENT_SCRIPT = `
     }
   }
 
+  function applyNameList(requireInput = false) {
+    const input = document.getElementById('give-names');
+    const feedback = document.getElementById('name-feedback');
+    const raw = input?.value || '';
+    if (!raw.trim()) {
+      if (!requireInput) return true;
+      if (feedback) feedback.textContent = '선택할 이름을 입력해 주세요.';
+      input?.focus();
+      return false;
+    }
+    const labels = Array.from(document.querySelectorAll('.choices label'));
+    const members = labels.map((label) => {
+      const box = label.querySelector('input[name="recipient"]');
+      return { id: box.value, name: label.querySelector('span').textContent, disabled: box.disabled };
+    });
+    const result = resolveRecipientNames(raw, members);
+    const shortList = (items) => items.slice(0, 6).join(', ') + (items.length > 6 ? ' 외 ' + (items.length - 6) + '명' : '');
+    const errors = [];
+    if (!result.count) errors.push('선택할 이름을 입력해 주세요');
+    if (result.count > 150) errors.push('한 번에 최대 150명까지 선택할 수 있어요');
+    if (result.missing.length) errors.push('명단에서 찾지 못한 이름: ' + shortList(result.missing));
+    if (result.ambiguous.length) errors.push('동명이인 확인 필요: ' + shortList(result.ambiguous));
+    if (result.unavailable.length) errors.push('선택할 수 없는 이름: ' + shortList(result.unavailable));
+    if (errors.length) {
+      if (feedback) { feedback.className = 'name-feedback is-error'; feedback.textContent = errors.join(' · '); }
+      input.focus();
+      note('입력한 이름을 확인해 주세요.', 'error');
+      return false;
+    }
+    const ids = new Set(result.ids);
+    for (const label of labels) {
+      const box = label.querySelector('input[name="recipient"]');
+      if (ids.has(box.value) && !box.disabled) box.checked = true;
+    }
+    selection();
+    input.value = '';
+    if (feedback) {
+      feedback.className = 'name-feedback is-ok';
+      feedback.textContent = result.ids.length + '명을 선택했어요. 현재 총 ' + chosen().length + '명' +
+        (result.duplicates ? ' · 중복 입력 ' + result.duplicates + '건 제외' : '');
+    }
+    return true;
+  }
+
   function syncFxTopbar() {
     const snowOn = snowActive();
     const soundOn = soundActive();
@@ -139,7 +186,7 @@ export const CLIENT_SCRIPT = `
     return new Promise((resolve) => {
       const prevFocus = document.activeElement;
       const rowsHtml = rows
-        .map((r) => '<div class="modal-row"><span>' + esc(r.label) + '</span><strong>' + esc(r.value) + '</strong></div>')
+        .map((r) => '<div class="modal-row"><span>' + esc(r.label) + '</span><strong' + (r.scroll ? ' class="modal-list" tabindex="0"' : '') + '>' + esc(r.value) + '</strong></div>')
         .join('');
       const promptHtml = promptLabel
         ? '<div class="field" style="margin-bottom:14px"><label class="field-label" for="modal-prompt-input"><span>' + esc(promptLabel) + '</span></label><input id="modal-prompt-input" class="input" maxlength="120" placeholder="' + esc(promptPlaceholder) + '" required></div>'
@@ -454,6 +501,13 @@ export const CLIENT_SCRIPT = `
       '<span class="count-pill">' + list.length + '명</span>' +
       '</div>' +
       '<form id="give">' +
+      '<div class="field name-batch">' +
+      '<label class="field-label" for="give-names"><span>이름으로 여러 명 선택</span><span class="field-hint">선택 사항</span></label>' +
+      '<textarea id="give-names" class="input name-batch-input" rows="3" placeholder="예) 홍길동, 김사랑, 이은혜" aria-describedby="name-batch-help name-feedback"></textarea>' +
+      '<p id="name-batch-help" class="name-batch-help">쉼표, 띄어쓰기 또는 줄바꿈으로 이름을 구분해 주세요.</p>' +
+      '<button type="button" class="btn-sm is-pine name-batch-button" id="applyNames">이름으로 선택</button>' +
+      '<p id="name-feedback" class="name-feedback" role="status" aria-live="polite"></p>' +
+      '</div>' +
       '<div class="field">' +
       '<div class="give-sel-bar"><b id="selected">받는 사람 0명</b><button type="button" class="btn-sm is-pine" id="selectAll">전체 선택</button></div>' +
       '<div class="search-box">' + ICONS.search + '<input type="search" id="search" class="input" placeholder="이름 검색…" aria-label="수신자 검색"></div>' +
@@ -1070,6 +1124,7 @@ export const CLIENT_SCRIPT = `
       const formBusy = Boolean(
         modalRoot.innerHTML ||
           document.querySelector('#app form:focus-within, #app details[open]') ||
+          document.getElementById('give-names')?.value.trim() ||
           chosen().length
       );
       const userMeta = (u) => u.id + ':' + (u.staff || '') + ':' + (u.hasBirth ? 1 : 0);
@@ -1337,6 +1392,11 @@ export const CLIENT_SCRIPT = `
 
   document.addEventListener('input', (e) => {
     const t = e.target;
+    if (t.id === 'give-names') {
+      const feedback = document.getElementById('name-feedback');
+      if (feedback) { feedback.className = 'name-feedback'; feedback.textContent = ''; }
+      return;
+    }
     if (t.id === 'search') {
       const q = t.value.trim();
       for (const l of document.querySelectorAll('.choices label')) {
@@ -1476,6 +1536,10 @@ export const CLIENT_SCRIPT = `
     }
     if (b.id === 'download') {
       return downloadBook().catch(() => note('엑셀 저장을 다시 시도해 주세요.', 'error'));
+    }
+    if (b.id === 'applyNames') {
+      applyNameList(true);
+      return;
     }
     if (b.id === 'selectAll') {
       const boxes = Array.from(document.querySelectorAll('.choices label:not([hidden]) input'));
@@ -1626,18 +1690,19 @@ export const CLIENT_SCRIPT = `
     if (op === 'reset' && !v.pin) delete v.pin;
 
     if (op === 'give') {
+      if (!applyNameList()) return;
       const people = chosen();
       if (!people.length) return note('받는 사람을 선택해 주세요.', 'error');
       v.ids = people.map((x) => x.value);
       delete v.recipient;
       const names = people.map((x) => x.parentElement.textContent.trim());
-      const nameSummary = names.length > 4 ? names.slice(0, 4).join(', ') + ' 외 ' + (names.length - 4) + '명' : names.join(', ');
+      const nameSummary = names.join(', ');
       const ok = await confirmModal({
         title: (last?.unit || '달란트') + ' 선물 보내기',
         subtitle: people.length + '명에게 각각 ' + v.n + '개씩 총 ' + (people.length * v.n).toLocaleString('ko-KR') + '개를 지급할까요?',
         illus: '/assets/xmas-gift.webp',
         rows: [
-          { label: '받는 사람', value: nameSummary },
+          { label: '받는 사람', value: nameSummary, scroll: true },
           { label: '1인당 수량', value: '+' + v.n.toLocaleString('ko-KR') + ' ' + (last?.unit || '달란트') },
           { label: '총 지급량', value: (people.length * v.n).toLocaleString('ko-KR') + ' ' + (last?.unit || '달란트') },
           { label: '사유/메시지', value: v.msg?.trim() || '(메시지 없음)' }
