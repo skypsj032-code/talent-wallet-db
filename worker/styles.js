@@ -889,6 +889,19 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
 .btn-sm.is-neutral:hover:not(:disabled) { background: var(--tint-hover); color: var(--ink); }
 
 /* Multi-Recipient Picker (.choices) & Preset Chips */
+.meeting-box { margin-bottom: 16px; padding: 13px; border: 1px solid var(--rule); border-radius: var(--r-sm); background: var(--tint); }
+.meeting-toggle { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px; font-weight: 740; }
+.meeting-toggle input { width: 18px; height: 18px; margin: 0; accent-color: var(--green); }
+.meeting-toggle small { color: var(--ink-3); font-size: 12px; font-weight: 500; }
+#meeting-fields { padding-top: 10px; }
+#meeting-fields .panel-sub { margin: 0 0 10px; }
+.meeting-inputs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 8px; }
+.meeting-inputs .input { min-width: 0; }
+.meeting-status, .meeting-hint { margin: 8px 0 0; font-size: 12px; line-height: 1.5; color: var(--ink-2); }
+.meeting-hint { color: var(--ink-3); }
+.meeting-paid { margin-left: auto; color: var(--ink-3); font-size: 11px; white-space: nowrap; }
+.choices label:has(input:disabled) { opacity: .68; cursor: default; }
+@media (max-width: 360px) { .meeting-inputs { grid-template-columns: 1fr; } }
 .give-sel-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .give-sel-bar b { font-size: 13.5px; color: var(--ink); font-variant-numeric: tabular-nums; }
 

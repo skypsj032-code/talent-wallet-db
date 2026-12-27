@@ -1,4 +1,4 @@
-import {operate,actions,extras,ref} from './operations.js'
+import {operate,actions,extras,ref,canGive,normalizeMeeting,sameMeeting} from './operations.js'
 import {collect} from './receipts.js'
 const hash=async(p,s)=>{let e=new TextEncoder(),k=await crypto.subtle.importKey('raw',e.encode(p),'PBKDF2',false,['deriveBits']);return btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:e.encode(s),iterations:100000,hash:'SHA-256'},k,256))))}
 export default {async fetch(r,{DB,SETUP_KEY}){
@@ -8,7 +8,7 @@ if(r.method!='POST'||r.headers.get('origin')!==url.origin||r.headers.get('conten
 const input=await r.json();let outcome={};let {claimAwards,op,id,p,name,msg,n,unit,key,code,role,confirm,repeat,pin,members}=input
 if(typeof name==='string')name=name.trim();if(typeof confirm==='string')confirm=confirm.trim();if(typeof unit==='string')unit=unit.trim()
 let q=s=>DB.prepare(s)
-if(typeof op!=='string'||![...actions,'export','view','setup','login','verify','activate','logout','give','add','import','settings'].includes(op))return send({error:'잘못된 요청입니다.'})
+if(typeof op!=='string'||![...actions,'export','view','meetingStatus','setup','login','verify','activate','logout','give','add','import','settings'].includes(op))return send({error:'잘못된 요청입니다.'})
 const bucket=Math.floor(Date.now()/60000),bucket10=Math.floor(Date.now()/600000)
 const ensureLimits=()=>q('create table if not exists limits(ip text primary key, minute integer, hits integer)').run()
 const failKey=(t,isAdmin=false)=>isAdmin?'fail:admin':(String(t||'').trim()?'fail:m:'+String(t||'').trim():'')
@@ -88,6 +88,12 @@ if(name==='admin'||role==='admin'){
 }}
 else if(!me)return send({login:true})
 let admin=me.id=='admin'
+if(op==='meetingStatus'){
+ if(!canGive(me))return bad('지급 권한이 필요해요.')
+ const meeting=normalizeMeeting(input.meeting)
+ if(!meeting)return bad('모임 날짜와 모임명을 확인해 주세요.')
+ return send({paidIds:[...new Set(d.logs.filter(x=>!x.voided&&sameMeeting(x.meeting,meeting)).map(x=>x.id))]})
+}
 if(['setup','login','activate'].includes(op)){key=crypto.randomUUID();for(let k in d.sid)if(d.sid[k].end<Date.now())delete d.sid[k];d.sid[key]={id:me.id,end:Date.now()+43200000}}
 else if(op=='logout')delete d.sid[key]
 else if(actions.includes(op)){outcome=await operate(d,me,input,hash);if(outcome.error)return bad(outcome.error)}
