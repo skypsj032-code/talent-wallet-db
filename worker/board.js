@@ -1,5 +1,5 @@
 import {goals} from './goals.js'
-import {stats} from './operations.js'
+import {stats,visibleData} from './operations.js'
 import {effects} from './effects.js'
 const day=t=>new Date(t+32400000).toISOString().slice(0,10)
 export function summary(d,period,now,privateView,named=false){
@@ -45,19 +45,20 @@ export async function board(request,env){
    if(!key||d.sid[key]?.id!=='admin'||!(d.sid[key].end>now))return reply({},403)
   }
   const session=d.sid[request.headers.get('Authorization')?.replace(/^Bearer /,'')]
-  const named=Boolean(d.publicNames||(session?.end>now&&d.users.some(u=>u.id===session.id)))
-  const result=summary(d,url.searchParams.get('period'),now,privateView,named)
-  result.goal=stats(d,now).goal
+  const viewer=session?.end>now?d.users.find(u=>u.id===session.id):null
+  const named=Boolean(d.publicNames||viewer),view=visibleData(d,viewer)
+  const result=summary(view,url.searchParams.get('period'),now,privateView,named)
+  result.goal=stats(view,now).goal
   result.publicNames=Boolean(d.publicNames)
   if(!named){
    const seed=(request.headers.get('X-Board-View')||'').slice(0,48)
-   const rows=d.users.slice(1).filter(u=>u.bal>0).sort((a,b)=>b.bal-a.bal)
+   const rows=view.users.slice(1).filter(u=>u.bal>0).sort((a,b)=>b.bal-a.bal)
    await Promise.all(rows.map(async(u,i)=>{
     const bytes=new TextEncoder().encode(seed+':'+u.id)
     result.ranking[i].track=btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)))).slice(0,20)
    }))
   }
-  result.admin=Boolean(session?.id==='admin'&&session?.end>now)
+  result.admin=viewer?.id==='admin'
   return reply(result)
  }catch{return reply({},503)}
 }

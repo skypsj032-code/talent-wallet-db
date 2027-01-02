@@ -1098,6 +1098,21 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
 .shop-cta.is-ready:hover { background: var(--red-deep); }
 .shop-cta.is-short { background: var(--tint); color: var(--ink-3); border: 1px solid var(--rule); }
 
+.shop-write { border: 1px solid var(--rule); border-radius: 14px; margin: 0 0 16px; overflow: hidden; background: var(--paper); }
+.shop-write > summary { cursor: pointer; padding: 12px 14px; font-size: 14px; font-weight: 760; color: var(--green-deep); }
+.shop-write > form { padding: 2px 14px 14px; }
+.shop-post-input { display: block; height: auto; min-height: 96px; padding: 10px 12px; line-height: 1.5; resize: vertical; }
+.shop-photo-input { max-width: 100%; font: inherit; font-size: 13px; }
+.shop-preview, .shop-post-image { display: block; max-width: 100%; width: auto; max-height: 360px; border-radius: 12px; object-fit: contain; margin-top: 10px; }
+.shop-preview[hidden] { display: none; }
+.shop-post-list { display: grid; gap: 10px; }
+.shop-post { border: 1px solid var(--rule); border-radius: 14px; padding: 14px; overflow-wrap: anywhere; }
+.shop-post-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.shop-post-top h3 { margin: 0; font-size: 15px; line-height: 1.4; }
+.shop-post-meta { margin: 4px 0 0; font-size: 12px; color: var(--ink-2); }
+.shop-post-text { margin: 10px 0 0; font-size: 14px; line-height: 1.55; white-space: pre-wrap; }
+.shop-post-image:not([src]) { display: none; }
+
 /* Orders, Hall of Fame, Title Track */
 .list-stack { display: flex; flex-direction: column; }
 

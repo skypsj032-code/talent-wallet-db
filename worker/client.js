@@ -1,4 +1,5 @@
 import { RECIPIENT_NAMES_SOURCE } from './recipient-names.js';
+import { SHOP_CLIENT_SOURCE } from './shop-client.js';
 
 export const CLIENT_SCRIPT = `
 (() => {
@@ -55,6 +56,8 @@ export const CLIENT_SCRIPT = `
   const openDrawers = new Set(['goal']);
 
   const QUICK_AMOUNTS = [1, 5, 10, 20];
+
+  ${SHOP_CLIENT_SOURCE}
 
   function snowActive() {
     return typeof window.xmasSnow?.isOn === 'function' ? window.xmasSnow.isOn() : true;
@@ -514,6 +517,7 @@ export const CLIENT_SCRIPT = `
   }
 
   function givePanel(d) {
+    const paused = !d.admin && !d.staffGivingEnabled;
     const list = d.users
       .filter((x) => d.admin || x.name !== d.name)
       .sort((a, b) => a.name.localeCompare(b.name, 'ko'));
@@ -523,6 +527,7 @@ export const CLIENT_SCRIPT = `
       '<div class="panel-title-wrap"><h2 class="panel-title">' + ICONS.gift + '<span>' + esc(d.unit) + ' 지급</span></h2></div>' +
       '<span class="count-pill">' + list.length + '명</span>' +
       '</div>' +
+      (paused ? '<p class="status-note is-err">관리자가 직분자의 달란트 지급을 잠시 중단했어요.</p>' : '') +
       '<form id="give">' +
       '<div class="field name-batch">' +
       '<label class="field-label" for="give-names"><span>이름으로 여러 명 선택</span><span class="field-hint">선택 사항</span></label>' +
@@ -563,7 +568,7 @@ export const CLIENT_SCRIPT = `
       '<label class="field-label" for="give-msg"><span>지급 사유 또는 메시지</span></label>' +
       '<input id="give-msg" class="input" name="msg" maxlength="120" placeholder="함께 전할 메시지를 적어 보세요">' +
       '</div>' +
-      '<button class="btn btn-berry"' + (list.length ? '' : ' disabled') + '>' + ICONS.send + '<span>지급하기</span></button>' +
+      '<button class="btn btn-berry"' + (list.length && !paused ? '' : ' disabled') + '>' + ICONS.send + '<span>지급하기</span></button>' +
       '</form></section>'
     );
   }
@@ -655,7 +660,7 @@ export const CLIENT_SCRIPT = `
         '</section>'
       : '';
 
-    return shopHtml + ordersHtml + titleHtml + fameHtml;
+    return shopHtml + shopPostsPanel(d) + ordersHtml + titleHtml + fameHtml;
   }
 
   function ranksPanelHtml(d) {
@@ -704,6 +709,8 @@ export const CLIENT_SCRIPT = `
 
   function membersTabHtml(d, opts, justImported) {
     const staffList = d.users.filter((x) => x.staff);
+    const visibilityOpts = [...d.users].sort((a, b) => a.name.localeCompare(b.name, 'ko'))
+      .map((x) => '<option value="' + esc(x.id) + '">' + esc(x.name) + (x.adminOnly ? ' · 비공개' : '') + '</option>').join('');
     return (
       '<section class="panel anim-in d2">' +
       '<div class="panel-head"><div class="panel-title-wrap"><h2 class="panel-title">' + ICONS.users + '<span>부서원 개별 등록</span></h2></div><span class="count-pill">' + d.users.length + '명</span></div>' +
@@ -758,6 +765,15 @@ export const CLIENT_SCRIPT = `
       '<p class="panel-sub" style="margin-top:10px;margin-bottom:0">초기화하면 모든 기기에서 로그아웃되고 지급 권한이 해제되며, 본인 생일 4자리로 다시 로그인할 수 있어요.</p>' +
       '</section>' +
       drawer(
+        'memberVisibility', ICONS.shield, '부서원 공개 설정', '관리자만 설정',
+        '<p class="panel-sub">비공개로 설정한 부서원은 관리자와 본인에게만 보여요. 다른 부서원의 순위와 지급 대상, 현황판에는 표시되지 않아요.</p>' +
+        '<form id="memberVisibility"><div class="field"><label class="field-label" for="visibility-id"><span>부서원</span></label>' +
+        '<select id="visibility-id" class="select" name="id" required><option value="">선택</option>' + visibilityOpts + '</select></div>' +
+        '<div class="field"><label class="field-label" for="visibility-value"><span>공개 범위</span></label>' +
+        '<select id="visibility-value" class="select" name="adminOnly" required><option value="">선택</option><option value="true">관리자와 본인만</option><option value="false">전체 공개</option></select></div>' +
+        '<button class="btn btn-ink">공개 설정 저장</button></form>'
+      ) +
+      drawer(
         'memberDanger',
         ICONS.trash,
         '부서원 삭제 · 개인 기록 삭제',
@@ -795,6 +811,12 @@ export const CLIENT_SCRIPT = `
           '<button class="btn btn-pine">목표 저장</button>' +
           '</form>' +
           '<p class="panel-sub" style="margin-top:10px;margin-bottom:0">매월 1일 한국 시간 기준으로 집계가 다시 시작돼요. 0으로 설정하면 숨겨요.</p>'
+      ) +
+      drawer(
+        'staffGiving', ICONS.send, '직분자 달란트 지급', d.staffGivingEnabled ? '지급 가능' : '일시 중단',
+        '<p class="panel-sub">직분자의 지급을 잠시 중단하거나 다시 켤 수 있어요. 관리자는 계속 지급할 수 있어요.</p>' +
+        '<button type="button" class="btn ' + (d.staffGivingEnabled ? 'btn-berry' : 'btn-pine') + '" data-op="staffGiving">' +
+        (d.staffGivingEnabled ? '직분자 지급 중단' : '직분자 지급 다시 켜기') + '</button>'
       ) +
       drawer(
         'boardAnon',
@@ -1042,6 +1064,8 @@ export const CLIENT_SCRIPT = `
 
     root.innerHTML = nav.mobileTop + nav.desktopTop + headerBlock + bodyHtml + nav.bottomBar;
 
+    if (document.getElementById('shop-post-list')) refreshShopPosts();
+
     if (typeof goalCard === 'function' && document.getElementById('goalBox')) {
       goalCard(d.goal, d.unit);
     }
@@ -1111,6 +1135,7 @@ export const CLIENT_SCRIPT = `
       }
 
       if (d.setup || d.login || op === 'logout') {
+        clearShopImages();
         sessionStorage.removeItem('talentKey');
         if (typeof clearRanks === 'function') clearRanks();
         last = null;
@@ -1154,7 +1179,7 @@ export const CLIENT_SCRIPT = `
           document.getElementById('give-names')?.value.trim() ||
           chosen().length
       );
-      const userMeta = (u) => u.id + ':' + (u.staff || '') + ':' + (u.hasBirth ? 1 : 0);
+      const userMeta = (u) => u.id + ':' + (u.staff || '') + ':' + (u.hasBirth ? 1 : 0) + ':' + (u.adminOnly ? 1 : 0);
       if (
         previous &&
         previous.title === d.title &&
@@ -1162,6 +1187,7 @@ export const CLIENT_SCRIPT = `
         previous.canGive === d.canGive &&
         previous.publicNames === d.publicNames &&
         previous.showHall === d.showHall &&
+        previous.staffGivingEnabled === d.staffGivingEnabled &&
         previous.team === d.team &&
         previous.unit === d.unit &&
         op === 'view' &&
@@ -1233,6 +1259,10 @@ export const CLIENT_SCRIPT = `
         note(d.publicNames ? '현황판 익명 모드를 껐어요. (실명 공개)' : '현황판 익명 모드를 켰어요.', 'ok');
       } else if (op === 'hallToggle') {
         note(d.showHall ? '명예의 전당(월별 집계)을 켰어요.' : '명예의 전당(월별 집계)을 껐어요.', 'ok');
+      } else if (op === 'staffGiving') {
+        note(d.staffGivingEnabled ? '직분자의 지급을 다시 허용했어요.' : '직분자의 지급을 중단했어요.', 'ok');
+      } else if (op === 'memberVisibility') {
+        note('부서원 공개 설정을 저장했어요.', 'ok');
       } else if (['add', 'settings', 'role', 'preset', 'item', 'goal', 'redeem', 'void', 'fulfill', 'refund', 'remove'].includes(op)) {
         note('저장했어요.', 'ok');
         if (op === 'redeem') window.xmasSound?.chime?.('ok');
@@ -1454,6 +1484,7 @@ export const CLIENT_SCRIPT = `
 
   document.addEventListener('change', async (e) => {
     const t = e.target;
+    if (t.id === 'shop-photo') { previewShopPhoto(t); return; }
     if (t.id === 'reset-id') {
       const opt = t.selectedOptions?.[0];
       const noBirth = Boolean(opt && opt.value && opt.dataset.hasBirth === '0');
@@ -1562,6 +1593,9 @@ export const CLIENT_SCRIPT = `
     const b = e.target.closest('button');
     if (!b || busy) return;
 
+    if (b.id === 'shop-refresh') { await refreshShopPosts(); return; }
+    if (b.dataset.shopDelete) { await deleteShopPost(b.dataset.shopDelete); return; }
+
     if (b.id === 'loadMore' && last) {
       limit += 100;
       const rec = document.getElementById('recent');
@@ -1663,6 +1697,17 @@ export const CLIENT_SCRIPT = `
       return;
     }
 
+    if (op === 'staffGiving' && last) {
+      const next = !last.staffGivingEnabled;
+      const ok = await confirmModal({
+        title: next ? '직분자 지급 다시 켜기' : '직분자 지급 중단',
+        subtitle: next ? '직분자가 다시 달란트를 지급할 수 있어요.' : '부장·조장·헬퍼의 달란트 지급을 중단해요. 관리자는 계속 지급할 수 있어요.',
+        confirmLabel: next ? '다시 켜기' : '지급 중단', confirmClass: next ? 'btn-pine' : 'btn-berry'
+      });
+      if (ok) await call('staffGiving', { enabled: next });
+      return;
+    }
+
     if (op === 'hallToggle' && last) {
       const next = !last.showHall;
       const ok = await confirmModal({
@@ -1719,9 +1764,22 @@ export const CLIENT_SCRIPT = `
     window.xmasSound?.unlock?.();
 
     const op = f.getAttribute('id');
+    if (op === 'shopPost') { await submitShopPost(f); return; }
     const v = Object.fromEntries(new FormData(f));
     if (v.n !== undefined && v.n !== '') v.n = Number(v.n);
     if (op === 'reset' && !v.pin) delete v.pin;
+
+    if (op === 'memberVisibility' && last) {
+      const person = last.users.find((u) => u.id === v.id);
+      if (!person || !['true', 'false'].includes(v.adminOnly)) return note('부서원과 공개 범위를 선택해 주세요.', 'error');
+      v.adminOnly = v.adminOnly === 'true';
+      const ok = await confirmModal({
+        title: '부서원 공개 설정',
+        subtitle: person.name + '님의 정보를 ' + (v.adminOnly ? '관리자와 본인에게만 보이게 할까요?' : '다른 부서원에게도 보이게 할까요?'),
+        confirmLabel: '저장', confirmClass: 'btn-pine'
+      });
+      if (!ok) return;
+    }
 
     if (op === 'give') {
       if (!applyNameList()) return;
@@ -1841,5 +1899,8 @@ export const CLIENT_SCRIPT = `
   setInterval(() => {
     if (last && !document.hidden && !busy) call();
   }, 5000);
+  setInterval(() => {
+    if (last && !document.hidden && document.getElementById('shop-post-list')) refreshShopPosts();
+  }, 30000);
 })();
 `;

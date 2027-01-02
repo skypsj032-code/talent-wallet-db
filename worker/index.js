@@ -1,4 +1,4 @@
-import {operate,actions,extras,ref} from './operations.js'
+import {operate,actions,extras,ref,maySeeMember} from './operations.js'
 import {collect} from './receipts.js'
 const hash=async(p,s)=>{let e=new TextEncoder(),k=await crypto.subtle.importKey('raw',e.encode(p),'PBKDF2',false,['deriveBits']);return btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:e.encode(s),iterations:100000,hash:'SHA-256'},k,256))))}
 export default {async fetch(r,{DB,SETUP_KEY}){
@@ -128,10 +128,11 @@ if(outcome.deletedUser){await clearFail(outcome.deletedUser.name);await clearRec
 if(outcome.clearedUserLogs)await clearReceipt('live:'+outcome.clearedUserLogs.id)
 if(outcome.clearedAllLogs)await clearReceipt('live:%',true)
 const history=d.logs.filter(x=>admin||x.id===me.id)
+const hiddenNames=new Set(d.users.filter(u=>!maySeeMember(u,me)).map(u=>u.name))
 let batch=null
 if(!admin&&claimAwards===true&&['view','login','activate'].includes(op)){
  try{batch=await collect(DB,'live:'+me.id,history)}catch{console.error('Award receipt pending')}
 }
 const extra=extras(d,me)
-return send({...extra,...outcome,publicNames:admin?Boolean(d.publicNames):undefined,batch,issued,key,admin,team:d.team,unit:d.unit,name:me.name,bal:me.bal,users:d.users.slice(1).filter(u=>extra.canGive||u.bal>0).map(({id,name,bal,staff,birthHash})=>({id:extra.canGive?id:'',name,bal,staff:extra.canGive?staff:undefined,hasBirth:admin?Boolean(birthHash):undefined})).sort((a,b)=>b.bal-a.bal),logs:history.slice(0,admin?history.length:100).map((x,i)=>({...x,ref:admin?ref(x,i,d):undefined,token:undefined}))})
+return send({...extra,...outcome,publicNames:admin?Boolean(d.publicNames):undefined,batch,issued,key,admin,team:d.team,unit:d.unit,name:me.name,bal:me.bal,users:d.users.slice(1).filter(u=>maySeeMember(u,me)&&(extra.canGive||u.bal>0)).map(({id,name,bal,staff,birthHash,adminOnly})=>({id:extra.canGive?id:'',name,bal,staff:extra.canGive?staff:undefined,hasBirth:admin?Boolean(birthHash):undefined,adminOnly:admin?Boolean(adminOnly):undefined})).sort((a,b)=>b.bal-a.bal),logs:history.slice(0,admin?history.length:100).map((x,i)=>({...x,actor:hiddenNames.has(x.actor)?'운영진':x.actor,voided:x.voided?{...x.voided,actor:hiddenNames.has(x.voided.actor)?'운영진':x.voided.actor}:undefined,ref:admin?ref(x,i,d):undefined,token:undefined}))})
 }}
