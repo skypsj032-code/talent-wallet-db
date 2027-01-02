@@ -1,10 +1,15 @@
-export const actions=['give','void','reset','role','goal','preset','item','remove','redeem','fulfill','refund','boardPublic','hallToggle','staffGiving','memberVisibility','deleteUser','clearUserLogs','clearAllLogs']
+export const actions=['give','void','reset','role','goal','preset','item','remove','redeem','fulfill','refund','boardPublic','hallToggle','staffGiving','memberVisibility','saveMission','deleteUser','clearUserLogs','clearAllLogs']
 const defaults=[['주일예배 참석',5],['부모임 참석',5],['성경 읽기',3],['기도회 참석',5],['노방전도 참여',10],['새가족 초청',20],['특별 미션',10]].map(([label,n],i)=>({label,n,id:'p'+i}))
 export const month=t=>new Date(t+32400000).toISOString().slice(0,7)
 export const ref=(x,i,d)=>x.ref||'old-'+(d.logs.length-i)
 const staff=['부장','조장','헬퍼']
 export const canGive=u=>u.id==='admin'||staff.includes(u.staff)
 export const maySeeMember=(u,viewer)=>!u.adminOnly||viewer?.id==='admin'||viewer?.id===u.id
+export function missionList(d){
+ const missions=Array.isArray(d.missions)?d.missions.map(x=>({...x,method:x.method||'proof'})):[]
+ const prayer={id:'prayer',title:'기도 인증',description:'기도한 내용을 글이나 사진으로 나눠 주세요.',reward:0,frequency:'daily',enabled:false,method:'proof'}
+ return missions.some(x=>x.id==='prayer')?missions:[prayer,...missions]
+}
 export function visibleData(d,viewer){
  const hidden=new Set(d.users.filter(u=>!maySeeMember(u,viewer)).map(u=>u.id))
  return {...d,users:d.users.filter(u=>!hidden.has(u.id)),logs:d.logs.filter(x=>!hidden.has(x.id))}
@@ -31,6 +36,7 @@ export function extras(d,me){
  const admin=me.id==='admin',s=stats(visibleData(d,me)),earned=s.totals.get(me.id)||0,showHall=Boolean(d.showHall)
  return {goal:s.goal,showHall,hall:showHall?s.hall:[],earned,title:earned>=300?'달란트 마스터':earned>=100?'충성':earned>=30?'열정':'새싹',
  staff:me.staff||'',canGive:canGive(me),staffGivingEnabled:d.staffGivingEnabled!==false,presets:d.presets??defaults,items:d.items||[],
+ missions:missionList(d).filter(x=>admin||x.enabled),
  orders:(d.orders||[]).filter(x=>admin||x.user===me.id),audit:admin?(d.audit||[]).slice(0,30):[]}
 }
 export async function operate(d,me,input,hash){
@@ -117,6 +123,16 @@ export async function operate(d,me,input,hash){
  if(!target||typeof input.adminOnly!=='boolean')return reject('공개 설정을 확인해 주세요.')
  if(input.adminOnly)target.adminOnly=true;else delete target.adminOnly
  note=target.name+' 공개 설정 '+(input.adminOnly?'관리자와 본인만':'전체 공개')
+ }else if(op==='saveMission'){
+ const {title,description,reward,frequency,enabled}=input
+ const all=missionList(d),existing=id?all.find(x=>x.id===id):null
+ const method=input.method||existing?.method||'proof'
+ if(!str(title,40)||typeof description!=='string'||description.length>200||!Number.isInteger(reward)||reward<0||reward>99999||!['daily','once'].includes(frequency)||!['proof','qr','both'].includes(method)||typeof enabled!=='boolean'||(enabled&&reward<1))return reject('미션 이름과 보상, 인증 횟수를 확인해 주세요.')
+ if(id&&!existing)return reject('미션을 찾을 수 없어요.')
+ if(!existing&&all.length>=30)return reject('미션은 최대 30개까지 만들 수 있어요.')
+ const mission={id:existing?.id||crypto.randomUUID(),title:title.trim(),description:description.trim(),reward,frequency,enabled,method}
+ d.missions=existing?all.map(x=>x.id===id?mission:x):[...all,mission]
+ note='미션 '+mission.title+' · '+(enabled?'켜기':'숨김')+' · '+reward
  }else if(op==='deleteUser'){
  if(!target)return reject('삭제할 부서원을 선택하세요.')
  const removedLogs=d.logs.filter(x=>x.id===id).length

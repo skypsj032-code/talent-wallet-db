@@ -1,5 +1,6 @@
 import { RECIPIENT_NAMES_SOURCE } from './recipient-names.js';
 import { SHOP_CLIENT_SOURCE } from './shop-client.js';
+import { MISSION_CLIENT_SOURCE } from './mission-client.js';
 
 export const CLIENT_SCRIPT = `
 (() => {
@@ -58,6 +59,7 @@ export const CLIENT_SCRIPT = `
   const QUICK_AMOUNTS = [1, 5, 10, 20];
 
   ${SHOP_CLIENT_SOURCE}
+  ${MISSION_CLIENT_SOURCE}
 
   function snowActive() {
     return typeof window.xmasSnow?.isOn === 'function' ? window.xmasSnow.isOn() : true;
@@ -782,7 +784,7 @@ export const CLIENT_SCRIPT = `
           '<div class="field"><label class="field-label" for="clear-user-id"><span>개인 기록 삭제 대상</span></label><select id="clear-user-id" class="select" name="id" required><option value="">선택</option>' +
           opts +
           '</select></div>' +
-          '<p class="panel-sub" style="margin:-4px 0 12px">선택한 부서원의 지급·교환 기록을 삭제하고 잔액을 0으로 초기화해요. 계정과 비밀번호는 유지돼요.</p>' +
+          '<p class="panel-sub" style="margin:-4px 0 12px">선택한 부서원의 지급·교환·인증 기록과 인증 사진을 삭제하고 잔액을 0으로 초기화해요. 계정과 비밀번호는 유지돼요.</p>' +
           '<button class="btn btn-secondary">선택한 부서원 기록 삭제</button>' +
           '</form>' +
           '<hr class="form-divider">' +
@@ -790,7 +792,7 @@ export const CLIENT_SCRIPT = `
           '<div class="field"><label class="field-label" for="delete-user-id"><span>부서원 영구 삭제 대상</span></label><select id="delete-user-id" class="select" name="id" required><option value="">선택</option>' +
           opts +
           '</select></div>' +
-          '<p class="panel-sub" style="margin:-4px 0 12px">선택한 부서원 계정과 잔액, 모든 지급·교환 기록을 영구 삭제해요.</p>' +
+          '<p class="panel-sub" style="margin:-4px 0 12px">선택한 부서원 계정과 잔액, 지급·교환·인증 기록과 상점 글을 영구 삭제해요.</p>' +
           '<button class="btn btn-berry">부서원 영구 삭제</button>' +
           '</form>'
       )
@@ -811,6 +813,10 @@ export const CLIENT_SCRIPT = `
           '<button class="btn btn-pine">목표 저장</button>' +
           '</form>' +
           '<p class="panel-sub" style="margin-top:10px;margin-bottom:0">매월 1일 한국 시간 기준으로 집계가 다시 시작돼요. 0으로 설정하면 숨겨요.</p>'
+      ) +
+      drawer(
+        'missionSetup', ICONS.check, '미션 인증 관리', (d.missions || []).filter((m) => m.enabled).length + '개 진행 중',
+        missionSettings(d)
       ) +
       drawer(
         'staffGiving', ICONS.send, '직분자 달란트 지급', d.staffGivingEnabled ? '지급 가능' : '일시 중단',
@@ -861,8 +867,8 @@ export const CLIENT_SCRIPT = `
         ICONS.download,
         '관리 이력 · 엑셀 백업',
         d.audit.length + '건',
-        '<button type="button" class="btn btn-gold" id="download">' + ICONS.download + '<span>전체 운영 기록 내려받기 (.xlsx)</span></button>' +
-          '<p class="panel-sub">회원 이름이 포함돼요. 관리자만 보관하세요.</p>' +
+        '<button type="button" class="btn btn-gold" id="download">' + ICONS.download + '<span>지급·교환 기록 내려받기 (.xlsx)</span></button>' +
+          '<p class="panel-sub">회원 이름이 포함돼요. 인증 글과 사진은 엑셀에 포함되지 않아요.</p>' +
           '<div class="list-stack">' +
           (d.audit.length
             ? d.audit
@@ -876,7 +882,7 @@ export const CLIENT_SCRIPT = `
         ICONS.trash,
         '전체 로그 기록 삭제',
         d.logs.length + '건',
-        '<p class="panel-sub" style="margin-top:0">모든 지급 내역, 교환 내역, 관리 이력을 삭제하고 전체 부서원 잔액을 0으로 초기화해요. 부서원 계정·비밀번호·상품·설정은 유지돼요. (삭제 전 엑셀 백업 권장)</p>' +
+        '<p class="panel-sub" style="margin-top:0">모든 지급·교환·인증 기록과 인증 사진, 관리 이력을 삭제하고 전체 부서원 잔액을 0으로 초기화해요. 인증 글과 사진은 엑셀 백업에 포함되지 않아요. 부서원 계정·비밀번호·상품·설정은 유지돼요.</p>' +
           '<button type="button" class="btn btn-berry" data-op="clearAllLogs">' +
           ICONS.trash +
           '<span>모든 로그 기록 삭제</span></button>'
@@ -892,6 +898,7 @@ export const CLIENT_SCRIPT = `
     if (d.admin) {
       return [
         { id: 'give', label: '선물 지급', short: '지급', icon: ICONS.send },
+        { id: 'missions', label: '미션 인증', short: '인증', icon: ICONS.check },
         { id: 'orders', label: '교환·순위', short: '교환·순위', icon: ICONS.trophy, badge: waitCnt },
         { id: 'members', label: '부서원', short: '부서원', icon: ICONS.users },
         { id: 'settings', label: '설정', short: '설정', icon: ICONS.sliders }
@@ -902,12 +909,14 @@ export const CLIENT_SCRIPT = `
       return [
         { id: 'wallet', label: '내 지갑', short: '내 지갑', icon: ICONS.tree },
         { id: 'give', label: '선물 지급', short: '지급', icon: ICONS.send },
+        ...((d.missions || []).length ? [{ id: 'missions', label: '미션 인증', short: '인증', icon: ICONS.check }] : []),
         { id: 'perks', label: perksLabel, short: '상점', icon: ICONS.gift },
         { id: 'ranks', label: '부서 순위', short: '순위', icon: ICONS.trophy }
       ];
     }
     return [
       { id: 'wallet', label: '내 지갑', short: '내 지갑', icon: ICONS.tree },
+      ...((d.missions || []).length ? [{ id: 'missions', label: '미션 인증', short: '인증', icon: ICONS.check }] : []),
       { id: 'perks', label: perksLabel, short: '상점', icon: ICONS.gift },
       { id: 'ranks', label: '부서 순위', short: '순위', icon: ICONS.trophy }
     ];
@@ -1006,6 +1015,9 @@ export const CLIENT_SCRIPT = `
           '<div class="panel-head"><div class="panel-title-wrap"><h2 class="panel-title">' + ICONS.sparkles + '<span>최근 지급 내역</span></h2></div><span class="count-pill" id="recent-count">' + d.logs.length + '건</span></div>' +
           '<div class="feed-list" id="recent">' + records(d) + '</div>' +
           '</section>';
+      } else if (currentTab === 'missions') {
+        headerBlock = pageHead('미션 인증', '관리자', 'is-cobalt');
+        bodyHtml = missionsPanel(d);
       } else if (currentTab === 'orders') {
         headerBlock = pageHead('교환 · 부서 순위', pendingCount ? '대기 ' + pendingCount + '건' : d.users.length + '명', pendingCount ? 'is-red' : 'is-cobalt');
         bodyHtml = perksPanels(d) + ranksPanelHtml(d);
@@ -1053,6 +1065,9 @@ export const CLIENT_SCRIPT = `
           '<div class="panel-head"><div class="panel-title-wrap"><h2 class="panel-title">' + ICONS.sparkles + '<span>최근 내역</span></h2></div><span class="count-pill">' + d.logs.length + '건</span></div>' +
           '<div class="feed-list" id="recent">' + records(d) + '</div>' +
           '</section>';
+      } else if (currentTab === 'missions') {
+        headerBlock = pageHead('미션 인증', '함께 도전해요', 'is-cobalt');
+        bodyHtml = missionsPanel(d);
       } else if (currentTab === 'perks') {
         headerBlock = pageHead(d.showHall ? '상점 · 명예의 전당' : '보상 상점 · 내 칭호', '내 잔액 ' + d.bal.toLocaleString('ko-KR') + ' ' + d.unit);
         bodyHtml = perksPanels(d);
@@ -1065,6 +1080,7 @@ export const CLIENT_SCRIPT = `
     root.innerHTML = nav.mobileTop + nav.desktopTop + headerBlock + bodyHtml + nav.bottomBar;
 
     if (document.getElementById('shop-post-list')) refreshShopPosts();
+    if (document.getElementById('mission-list')) refreshMissionProofs();
 
     if (typeof goalCard === 'function' && document.getElementById('goalBox')) {
       goalCard(d.goal, d.unit);
@@ -1125,6 +1141,8 @@ export const CLIENT_SCRIPT = `
       delete d.clearedUserLogs;
       const clearedAllLogs = d.clearedAllLogs;
       delete d.clearedAllLogs;
+      const cleanupWarning = d.cleanupWarning;
+      delete d.cleanupWarning;
       const sent = d.sent;
       delete d.sent;
       if (op === 'give' && sent) { nameReviewNotes = []; nameDeclaredCount = null; }
@@ -1136,6 +1154,8 @@ export const CLIENT_SCRIPT = `
 
       if (d.setup || d.login || op === 'logout') {
         clearShopImages();
+        clearMissionImages();
+        if (op === 'logout') clearMissionQrPending();
         sessionStorage.removeItem('talentKey');
         if (typeof clearRanks === 'function') clearRanks();
         last = null;
@@ -1155,6 +1175,7 @@ export const CLIENT_SCRIPT = `
         currentTab = d.admin ? 'give' : 'wallet';
         note('');
       }
+      if (missionQrPending && !d.admin && d.missions.some((m) => m.id === missionQrPending.missionId) && (!last || ['login', 'activate'].includes(op))) currentTab = 'missions';
 
       const head = d.logs[0];
       const previous = last;
@@ -1188,6 +1209,7 @@ export const CLIENT_SCRIPT = `
         previous.publicNames === d.publicNames &&
         previous.showHall === d.showHall &&
         previous.staffGivingEnabled === d.staffGivingEnabled &&
+        JSON.stringify(previous.missions) === JSON.stringify(d.missions) &&
         previous.team === d.team &&
         previous.unit === d.unit &&
         op === 'view' &&
@@ -1215,8 +1237,14 @@ export const CLIENT_SCRIPT = `
       }
 
       renderMain(d, { op, previous, before, gain });
+      if (missionQrPending && !missionQrPrompted && !missionQrPrompting) {
+        missionQrPrompted = true;
+        setTimeout(() => claimPendingMissionQr(), 0);
+      }
 
-      if (resetDone) {
+      if (cleanupWarning) {
+        note('일부 인증·상점 기록을 정리하지 못했어요. 관리자에게 확인을 요청해 주세요.', 'error');
+      } else if (resetDone) {
         note(resetDone + '님 비밀번호를 초기화했어요. 본인 생일 4자리로 다시 로그인할 수 있어요.', 'ok');
       } else if (deletedUser) {
         note(deletedUser.name + ' 부서원을 삭제했어요.', 'ok');
@@ -1263,6 +1291,8 @@ export const CLIENT_SCRIPT = `
         note(d.staffGivingEnabled ? '직분자의 지급을 다시 허용했어요.' : '직분자의 지급을 중단했어요.', 'ok');
       } else if (op === 'memberVisibility') {
         note('부서원 공개 설정을 저장했어요.', 'ok');
+      } else if (op === 'saveMission') {
+        note('미션 설정을 저장했어요.', 'ok');
       } else if (['add', 'settings', 'role', 'preset', 'item', 'goal', 'redeem', 'void', 'fulfill', 'refund', 'remove'].includes(op)) {
         note('저장했어요.', 'ok');
         if (op === 'redeem') window.xmasSound?.chime?.('ok');
@@ -1485,6 +1515,7 @@ export const CLIENT_SCRIPT = `
   document.addEventListener('change', async (e) => {
     const t = e.target;
     if (t.id === 'shop-photo') { previewShopPhoto(t); return; }
+    if (t.matches?.('.mission-photo-input')) { previewMissionPhoto(t); return; }
     if (t.id === 'reset-id') {
       const opt = t.selectedOptions?.[0];
       const noBirth = Boolean(opt && opt.value && opt.dataset.hasBirth === '0');
@@ -1595,6 +1626,10 @@ export const CLIENT_SCRIPT = `
 
     if (b.id === 'shop-refresh') { await refreshShopPosts(); return; }
     if (b.dataset.shopDelete) { await deleteShopPost(b.dataset.shopDelete); return; }
+    if (b.id === 'mission-refresh') { await refreshMissionProofs(true); return; }
+    if (b.dataset.missionDelete) { await deleteMissionProof(b.dataset.missionDelete); return; }
+    if (b.dataset.missionQr) { await manageMissionQr(b); return; }
+    if (b.dataset.missionQrClaim) { await claimPendingMissionQr(); return; }
 
     if (b.id === 'loadMore' && last) {
       limit += 100;
@@ -1726,7 +1761,7 @@ export const CLIENT_SCRIPT = `
     if (op === 'clearAllLogs' && last) {
       const typed = await confirmModal({
         title: '모든 로그 기록 삭제',
-        subtitle: '전체 지급·교환·관리 이력을 삭제하고 모든 부서원의 잔액을 0으로 초기화해요.',
+        subtitle: '전체 지급·교환·인증 기록과 인증 사진, 관리 이력을 삭제하고 모든 부서원의 잔액을 0으로 초기화해요. 인증 글과 사진은 엑셀에 포함되지 않아요.',
         illus: '/assets/xmas-coin.webp',
         rows: [
           { label: '지급 내역', value: last.logs.length.toLocaleString('ko-KR') + '건 삭제' },
@@ -1763,11 +1798,25 @@ export const CLIENT_SCRIPT = `
     if (busy || !checkPair(f)) return;
     window.xmasSound?.unlock?.();
 
-    const op = f.getAttribute('id');
+    const op = f.dataset.opForm || f.getAttribute('id');
     if (op === 'shopPost') { await submitShopPost(f); return; }
+    if (op === 'missionClaim' || op === 'missionEdit') { await submitMission(f, op === 'missionEdit'); return; }
     const v = Object.fromEntries(new FormData(f));
     if (v.n !== undefined && v.n !== '') v.n = Number(v.n);
     if (op === 'reset' && !v.pin) delete v.pin;
+
+    if (op === 'saveMission') {
+      v.reward = Number(v.reward); v.enabled = v.enabled === 'yes';
+      if (!v.id) delete v.id;
+      if (v.enabled && (!Number.isInteger(v.reward) || v.reward < 1)) return note('미션을 켜기 전에 보상 수량을 입력해 주세요.', 'error');
+      const ok = await confirmModal({
+        title: '미션 설정 저장',
+        subtitle: v.enabled ? '로그인한 부서원이 이 미션을 인증하고 달란트를 받을 수 있어요.' : '부서원에게 이 미션을 숨겨요.',
+        rows: [{ label: '미션', value: v.title }, { label: '보상', value: v.reward + ' ' + (last?.unit || '달란트') }, { label: '인증 횟수', value: v.frequency === 'daily' ? '하루 1회' : '사람당 1회' }],
+        confirmLabel: '저장', confirmClass: 'btn-pine'
+      });
+      if (!ok) return;
+    }
 
     if (op === 'memberVisibility' && last) {
       const person = last.users.find((u) => u.id === v.id);
@@ -1842,7 +1891,7 @@ export const CLIENT_SCRIPT = `
       const orderCnt = (last.orders || []).filter((o) => o.user === v.id).length;
       const ok = await confirmModal({
         title: '사용자 기록 삭제',
-        subtitle: targetName + '님의 지급·교환 기록을 삭제하고 잔액을 0으로 초기화할까요? 계정과 비밀번호는 유지돼요.',
+        subtitle: targetName + '님의 지급·교환·인증 기록과 인증 사진을 삭제하고 잔액을 0으로 초기화할까요? 계정과 비밀번호는 유지돼요.',
         illus: '/assets/xmas-coin.webp',
         rows: [
           { label: '대상', value: targetName },
@@ -1863,7 +1912,7 @@ export const CLIENT_SCRIPT = `
       const orderCnt = (last.orders || []).filter((o) => o.user === v.id).length;
       const typed = await confirmModal({
         title: '부서원 영구 삭제',
-        subtitle: targetName + '님의 계정·잔액·모든 기록이 영구 삭제됩니다. 복구할 수 없어요.',
+        subtitle: targetName + '님의 계정·잔액·지급·교환·인증 기록과 상점 글이 영구 삭제됩니다. 복구할 수 없어요.',
         illus: '/assets/xmas-coin.webp',
         rows: [
           { label: '삭제 대상', value: targetName },
@@ -1901,6 +1950,9 @@ export const CLIENT_SCRIPT = `
   }, 5000);
   setInterval(() => {
     if (last && !document.hidden && document.getElementById('shop-post-list')) refreshShopPosts();
+  }, 30000);
+  setInterval(() => {
+    if (last && !document.hidden && document.getElementById('mission-list')) refreshMissionProofs();
   }, 30000);
 })();
 `;

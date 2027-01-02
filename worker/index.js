@@ -120,11 +120,21 @@ if(op=='view'&& !me)return send({login:true})
 if(op!='view'){
 let v=JSON.stringify(d)
 if(new TextEncoder().encode(v).length>1700000)return bad('저장 용량을 확인해 주세요.')
-let res=await(row?q('update wallet set v=? where k=1 and v=?').bind(v,row.v):q('insert or ignore into wallet values(1,?)').bind(v)).run()
+const update=row?q('update wallet set v=? where k=1 and v=?').bind(v,row.v):q('insert or ignore into wallet values(1,?)').bind(v)
+const removingProofs=outcome.deletedUser||outcome.clearedUserLogs||outcome.clearedAllLogs
+const proofTable=removingProofs?await q("select name from sqlite_master where type='table' and name='mission_proofs'").first():null
+let res
+if(proofTable){
+ const uid=outcome.deletedUser?.id||outcome.clearedUserLogs?.id
+ const cleanup=q('delete from mission_proofs where '+(uid?'uid=? and ':'')+'exists (select 1 from wallet where k=1 and v=?)')
+ res=(await DB.batch([update,uid?cleanup.bind(uid,v):cleanup.bind(v)]))[0]
+}else res=await update.run()
 if(!res.meta.changes)return bad('다른 변경이 있어요. 다시 시도해 주세요.')}
 const clearReceipt=async(acc,prefix=false)=>{try{await q(prefix?'delete from award_receipts where account like ?':'delete from award_receipts where account=?').bind(acc).run()}catch(e){if(!String(e).includes('no such table'))throw e}}
+let cleanupWarning=false
+const clearRelated=async(table,uid)=>{try{const stmt=q('delete from '+table+(uid?' where '+(table==='shop_posts'?'author_id':'uid')+'=?':''));await (uid?stmt.bind(uid):stmt).run()}catch(e){if(!String(e).includes('no such table')){cleanupWarning=true;console.error('Related record cleanup failed')}}}
 if(outcome.resetDone)await clearFail(outcome.resetDone)
-if(outcome.deletedUser){await clearFail(outcome.deletedUser.name);await clearReceipt('live:'+outcome.deletedUser.id)}
+if(outcome.deletedUser){await clearFail(outcome.deletedUser.name);await clearReceipt('live:'+outcome.deletedUser.id);await clearRelated('shop_posts',outcome.deletedUser.id)}
 if(outcome.clearedUserLogs)await clearReceipt('live:'+outcome.clearedUserLogs.id)
 if(outcome.clearedAllLogs)await clearReceipt('live:%',true)
 const history=d.logs.filter(x=>admin||x.id===me.id)
@@ -134,5 +144,5 @@ if(!admin&&claimAwards===true&&['view','login','activate'].includes(op)){
  try{batch=await collect(DB,'live:'+me.id,history)}catch{console.error('Award receipt pending')}
 }
 const extra=extras(d,me)
-return send({...extra,...outcome,publicNames:admin?Boolean(d.publicNames):undefined,batch,issued,key,admin,team:d.team,unit:d.unit,name:me.name,bal:me.bal,users:d.users.slice(1).filter(u=>maySeeMember(u,me)&&(extra.canGive||u.bal>0)).map(({id,name,bal,staff,birthHash,adminOnly})=>({id:extra.canGive?id:'',name,bal,staff:extra.canGive?staff:undefined,hasBirth:admin?Boolean(birthHash):undefined,adminOnly:admin?Boolean(adminOnly):undefined})).sort((a,b)=>b.bal-a.bal),logs:history.slice(0,admin?history.length:100).map((x,i)=>({...x,actor:hiddenNames.has(x.actor)?'운영진':x.actor,voided:x.voided?{...x.voided,actor:hiddenNames.has(x.voided.actor)?'운영진':x.voided.actor}:undefined,ref:admin?ref(x,i,d):undefined,token:undefined}))})
+return send({...extra,...outcome,cleanupWarning:admin&&cleanupWarning?true:undefined,publicNames:admin?Boolean(d.publicNames):undefined,batch,issued,key,admin,team:d.team,unit:d.unit,name:me.name,bal:me.bal,users:d.users.slice(1).filter(u=>maySeeMember(u,me)&&(extra.canGive||u.bal>0)).map(({id,name,bal,staff,birthHash,adminOnly})=>({id:extra.canGive?id:'',name,bal,staff:extra.canGive?staff:undefined,hasBirth:admin?Boolean(birthHash):undefined,adminOnly:admin?Boolean(adminOnly):undefined})).sort((a,b)=>b.bal-a.bal),logs:history.slice(0,admin?history.length:100).map((x,i)=>({...x,actor:hiddenNames.has(x.actor)?'운영진':x.actor,voided:x.voided?{...x.voided,actor:hiddenNames.has(x.voided.actor)?'운영진':x.voided.actor}:undefined,ref:admin?ref(x,i,d):undefined,token:undefined}))})
 }}

@@ -1,18 +1,18 @@
 // Shop posts live in their own D1 table so photos never inflate the wallet ledger.
-const MAX_IMAGE = 900000;
+export const MAX_IMAGE = 900000;
 const MAX_REQUEST = 1100000;
 const roles = new Set(['부장', '조장', '헬퍼']);
 const json = (body, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 const fail = (message, status = 400) => json({ error: message }, status);
 
-function imageType(bytes) {
+export function imageType(bytes) {
   if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'image/jpeg';
   if (bytes.length >= 8 && [137, 80, 78, 71, 13, 10, 26, 10].every((b, i) => bytes[i] === b)) return 'image/png';
   if (bytes.length >= 12 && String.fromCharCode(...bytes.slice(0, 4)) === 'RIFF' && String.fromCharCode(...bytes.slice(8, 12)) === 'WEBP') return 'image/webp';
   return '';
 }
 
-async function limitedBody(request) {
+export async function limitedBody(request) {
   const declared = Number(request.headers.get('content-length'));
   if (Number.isFinite(declared) && declared > MAX_REQUEST) throw new Error('size');
   if (!request.body) return new Uint8Array();

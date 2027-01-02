@@ -1113,6 +1113,31 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
 .shop-post-text { margin: 10px 0 0; font-size: 14px; line-height: 1.55; white-space: pre-wrap; }
 .shop-post-image:not([src]) { display: none; }
 
+.mission-config, .mission-write, .mission-edit, .mission-qr { border: 1px solid var(--rule); border-radius: 12px; margin-top: 10px; background: var(--paper); overflow: hidden; }
+.mission-config > summary, .mission-write > summary, .mission-edit > summary, .mission-qr > summary { padding: 11px 13px; cursor: pointer; font-weight: 750; color: var(--green-deep); }
+.mission-admin-form, .mission-write > form, .mission-edit > form { padding: 2px 13px 14px; }
+.mission-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mission-card, .mission-proof { border: 1px solid var(--rule); border-radius: 14px; padding: 14px; margin-top: 10px; overflow-wrap: anywhere; }
+.mission-card-top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.mission-card-top h3 { margin: 0; font-size: 15px; line-height: 1.4; }
+.mission-card-top p, .mission-meta, .mission-card-meta { color: var(--ink-2); font-size: 12.5px; margin: 4px 0 0; }
+.mission-reward { flex-shrink: 0; border-radius: 999px; padding: 4px 8px; color: var(--gold-ink); background: var(--gold-wash); font-size: 12px; font-weight: 800; }
+.mission-done { margin-top: 10px; color: var(--green); font-size: 13px; font-weight: 760; }
+.mission-text { display: block; height: auto; min-height: 82px; padding: 10px 12px; resize: vertical; line-height: 1.5; }
+.mission-photo-label { margin-top: 12px; }
+.mission-photo-input { max-width: 100%; font: inherit; font-size: 13px; }
+.mission-preview, .mission-proof-image { display: block; max-width: 100%; max-height: 360px; border-radius: 12px; object-fit: contain; margin-top: 10px; }
+.mission-preview[hidden], .mission-proof-image:not([src]) { display: none; }
+.mission-proof-text { margin: 10px 0 0; white-space: pre-wrap; line-height: 1.55; font-size: 14px; }
+.mission-proof-actions { display: flex; justify-content: flex-end; margin-top: 10px; }
+.mission-qr-body { padding: 0 13px 14px; }
+.mission-qr-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.mission-qr-result { margin-top: 10px; font-size: 13px; }
+.mission-qr-image { display: block; width: min(100%, 250px); background: white; border: 1px solid var(--rule); border-radius: 8px; }
+.mission-stamp-effect { position: fixed; z-index: 1200; left: 50%; top: 40%; transform: translate(-50%, -50%) rotate(-9deg); border: 4px double var(--red); border-radius: 14px; padding: 14px 20px; background: rgba(255,253,248,.96); color: var(--red); font-size: 23px; font-weight: 900; box-shadow: 0 8px 24px #0002; pointer-events: none; animation: mission-stamp 1.6s both; }
+@keyframes mission-stamp { 0% { opacity: 0; transform: translate(-50%,-50%) rotate(-9deg) scale(2); } 24%, 75% { opacity: 1; transform: translate(-50%,-50%) rotate(-9deg) scale(1); } 100% { opacity: 0; transform: translate(-50%,-58%) rotate(-9deg) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .mission-stamp-effect { animation: none; } }
+
 /* Orders, Hall of Fame, Title Track */
 .list-stack { display: flex; flex-direction: column; }
 

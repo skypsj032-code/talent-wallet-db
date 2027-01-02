@@ -5,6 +5,7 @@ import { demo } from './demo.js';
 import { effects } from './effects.js';
 import { board } from './board.js';
 import { shop } from './shop.js';
+import { missions } from './missions.js';
 import { STYLES } from './styles.js';
 import { CLIENT_SCRIPT } from './client.js';
 import api from './index.js';
@@ -81,6 +82,9 @@ export default {
     if (['/board', '/board/', '/board/data'].includes(pathname)) return board(request, env);
     if (pathname === '/shop/posts' || pathname.startsWith('/shop/posts/')) {
       return shop(request, env).catch(() => Response.json({ error: '상점을 불러오지 못했어요. 다시 시도해 주세요.' }, { status: 500 }));
+    }
+    if (pathname === '/missions/claim' || pathname === '/missions/qr' || pathname === '/missions/proofs' || pathname.startsWith('/missions/proofs/')) {
+      return missions(request, env).catch(() => Response.json({ error: '인증을 처리하지 못했어요. 다시 시도해 주세요.' }, { status: 500 }));
     }
     if (pathname === '/api') {
       return api
