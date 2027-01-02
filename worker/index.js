@@ -1,14 +1,16 @@
 import {operate,actions,extras,ref,maySeeMember} from './operations.js'
 import {collect} from './receipts.js'
+import {normalizePhone,recoveryDevice,newRecoveryDevice,deviceHash,deviceCookie,trustDevice} from './recovery.js'
 const hash=async(p,s)=>{let e=new TextEncoder(),k=await crypto.subtle.importKey('raw',e.encode(p),'PBKDF2',false,['deriveBits']);return btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:e.encode(s),iterations:100000,hash:'SHA-256'},k,256))))}
 export default {async fetch(r,{DB,SETUP_KEY}){
-let url=new URL(r.url),send=x=>Response.json(x,{headers:{'Cache-Control':'no-store'}})
+let cookieOut='',pendingCookie=''
+let url=new URL(r.url),send=x=>Response.json(x,{headers:{'Cache-Control':'no-store',...(cookieOut?{'Set-Cookie':cookieOut}:{})}})
 if(url.pathname!='/api')return new Response("Talent API",{headers:{'Content-Type':'text/html;charset=utf-8'}})
 if(r.method!='POST'||r.headers.get('origin')!==url.origin||r.headers.get('content-type')!='application/json')return new Response('',{status:403})
 const input=await r.json();let outcome={};let {claimAwards,op,id,p,name,msg,n,unit,key,code,role,confirm,repeat,pin,members}=input
 if(typeof name==='string')name=name.trim();if(typeof confirm==='string')confirm=confirm.trim();if(typeof unit==='string')unit=unit.trim()
 let q=s=>DB.prepare(s)
-if(typeof op!=='string'||![...actions,'export','view','setup','login','verify','activate','logout','give','add','import','settings'].includes(op))return send({error:'잘못된 요청입니다.'})
+if(typeof op!=='string'||![...actions,'export','view','setup','login','verify','activate','logout','give','add','import','settings','recoveryEnroll','recoveryRemove','recover'].includes(op))return send({error:'잘못된 요청입니다.'})
 const bucket=Math.floor(Date.now()/60000),bucket10=Math.floor(Date.now()/600000)
 const ensureLimits=()=>q('create table if not exists limits(ip text primary key, minute integer, hits integer)').run()
 const failKey=(t,isAdmin=false)=>isAdmin?'fail:admin':(String(t||'').trim()?'fail:m:'+String(t||'').trim():'')
@@ -28,7 +30,7 @@ const clearFail=async(t,isAdmin=false)=>{
  await ensureLimits()
  await q('delete from limits where ip=?').bind(k).run()
 }
-if(['setup','login','verify','activate'].includes(op)){
+if(['setup','login','verify','activate','recover','recoveryEnroll','recoveryRemove'].includes(op)){
 const ip=r.headers.get('cf-connecting-ip')||'local'
 await ensureLimits()
 const rate=await q('insert into limits values(?,?,1) on conflict(ip) do update set hits=case when minute=excluded.minute then hits+1 else 1 end,minute=excluded.minute returning hits').bind(ip,bucket).first()
@@ -52,6 +54,33 @@ const byName=x=>d.users.find(u=>u.id!=='admin'&&u.name===x)
 const matchesBirth=async(u,pinVal)=>Boolean(u?.birthHash&&typeof pinVal==='string'&&(u.resetUntil?u.resetUntil>Date.now()&&/^\d{8}$/.test(pinVal):/^\d{4}$/.test(pinVal))&&await hash(pinVal,u.birthSalt||u.salt)===u.birthHash)
 let valid=()=>typeof p=='string'&&p.length>=10&&p.length<=128
 if(!d.users.length&&op!='setup')return send({setup:true})
+const recoveryAttempt=async(kind,who)=>{
+ const k='fail:recovery:'+kind+':'+who
+ const attempt=await q('insert into limits values(?,?,1) on conflict(ip) do update set hits=case when minute=excluded.minute then hits+1 else 1 end,minute=excluded.minute returning hits').bind(k,bucket10).first()
+ return {k,blocked:attempt.hits>5}
+}
+if(op==='recover'){
+ const phone=normalizePhone(input.phone),device=recoveryDevice(r)
+ const fail=()=>bad('등록한 번호와 이전에 로그인한 기기를 확인해 주세요. 이용할 수 없으면 관리자에게 문의해 주세요.')
+ if(!real(name)||!/^010\d{8}$/.test(phone)||typeof p!=='string'||!/^\d{4}$/.test(p)||p!==repeat||!device)return fail()
+ const attempt=await recoveryAttempt('reset',name)
+ if(attempt.blocked)return bad('시도가 많아요. 10분 후 다시 시도해 주세요.')
+ const u=byName(name),rec=u?.recovery,digest=await deviceHash(device),now=Date.now()
+ const phoneMatches=await hash(phone,rec?.salt||'unknown-recovery-salt')===rec?.phoneHash
+ if(!u?.h||!phoneMatches||!Array.isArray(rec?.devices)||!rec.devices.some(x=>x.hash===digest&&x.end>now))return fail()
+ if(await matchesBirth(u,p))return bad('생일과 다른 숫자 4자리로 정해 주세요.')
+ u.salt=crypto.randomUUID();u.h=await hash(p,u.salt);delete u.resetUntil
+ for(const k of Object.keys(d.sid))if(d.sid[k].id===u.id)delete d.sid[k]
+ rec.devices=[];trustDevice(rec,digest,now)
+ ;(d.audit??=[]).unshift({note:u.name+' 본인 기기에서 비밀번호 재설정',actor:'본인',t:now,token:crypto.randomUUID()})
+ const next=JSON.stringify(d)
+ if(new TextEncoder().encode(next).length>1700000)return bad('저장 용량을 확인해 주세요.')
+ const result=await q('update wallet set v=? where k=1 and v=?').bind(next,row.v).run()
+ if(!result.meta.changes)return bad('다른 변경이 있어요. 다시 시도해 주세요.')
+ try{await q('delete from limits where ip=?').bind(attempt.k).run()}catch{console.error('Recovery attempt cleanup pending')}
+ cookieOut=deviceCookie(device)
+ return send({recovered:true})
+}
 const isAdminLogin=op==='login'&&name==='admin'&&role==='admin'
 const lockTarget=isAdminLogin?'admin':name
 if(['login','verify','activate'].includes(op)&&await isLocked(lockTarget,isAdminLogin))return bad('비밀번호를 5회 틀렸어요. 10분 후 다시 시도하거나 관리자에게 초기화를 요청하세요.')
@@ -88,8 +117,38 @@ if(name==='admin'||role==='admin'){
 }}
 else if(!me)return send({login:true})
 let admin=me.id=='admin'
-if(['setup','login','activate'].includes(op)){key=crypto.randomUUID();for(let k in d.sid)if(d.sid[k].end<Date.now())delete d.sid[k];d.sid[key]={id:me.id,end:Date.now()+43200000}}
+if(['setup','login','activate'].includes(op)){
+ key=crypto.randomUUID();for(let k in d.sid)if(d.sid[k].end<Date.now())delete d.sid[k];d.sid[key]={id:me.id,end:Date.now()+43200000}
+ if(op==='login'&&!admin&&me.recovery?.phoneHash){
+  const device=recoveryDevice(r)
+  if(device){
+   const digest=await deviceHash(device)
+   if(me.recovery.devices?.some(x=>x.hash===digest)){
+    trustDevice(me.recovery,digest,Date.now());pendingCookie=deviceCookie(device)
+   }
+  }
+ }
+}
 else if(op=='logout')delete d.sid[key]
+else if(op==='recoveryEnroll'||op==='recoveryRemove'){
+ if(admin||!me.h)return bad('부서원 계정에서 설정해 주세요.')
+ const attempt=await recoveryAttempt('settings',me.id)
+ if(attempt.blocked)return bad('시도가 많아요. 10분 후 다시 시도해 주세요.')
+ if(typeof p!=='string'||!/^\d{4}$/.test(p)||await hash(p,me.salt)!==me.h)return bad('현재 비밀번호를 확인해 주세요.')
+ if(op==='recoveryRemove'){
+  delete me.recovery
+  outcome.recoveryRemoved=true
+ }else{
+  const phone=normalizePhone(input.phone),again=normalizePhone(input.phoneRepeat)
+  if(!/^010\d{8}$/.test(phone)||phone!==again)return bad('휴대폰 번호 11자리를 두 번 똑같이 입력해 주세요.')
+  const old=me.recovery,same=Boolean(old?.salt&&old?.phoneHash&&await hash(phone,old.salt)===old.phoneHash)
+  const salt=same?old.salt:crypto.randomUUID(),device=recoveryDevice(r)||newRecoveryDevice()
+  me.recovery=same?old:{salt,phoneHash:await hash(phone,salt),last4:phone.slice(-4),devices:[]}
+  trustDevice(me.recovery,await deviceHash(device),Date.now());pendingCookie=deviceCookie(device)
+  outcome.recoverySaved=true
+ }
+ await q('delete from limits where ip=?').bind(attempt.k).run()
+}
 else if(actions.includes(op)){outcome=await operate(d,me,input,hash);if(outcome.error)return bad(outcome.error)}
 else if(op==='export'&&admin)return send({logs:d.logs,orders:d.orders||[],audit:d.audit||[],members:d.users.slice(1).map(u=>[u.name,u.bal,u.staff||'부서원'])})
 else if(op!='view'){
@@ -129,7 +188,8 @@ if(proofTable){
  const cleanup=q('delete from mission_proofs where '+(uid?'uid=? and ':'')+'exists (select 1 from wallet where k=1 and v=?)')
  res=(await DB.batch([update,uid?cleanup.bind(uid,v):cleanup.bind(v)]))[0]
 }else res=await update.run()
-if(!res.meta.changes)return bad('다른 변경이 있어요. 다시 시도해 주세요.')}
+if(!res.meta.changes)return bad('다른 변경이 있어요. 다시 시도해 주세요.')
+if(pendingCookie)cookieOut=pendingCookie}
 const clearReceipt=async(acc,prefix=false)=>{try{await q(prefix?'delete from award_receipts where account like ?':'delete from award_receipts where account=?').bind(acc).run()}catch(e){if(!String(e).includes('no such table'))throw e}}
 let cleanupWarning=false
 const clearRelated=async(table,uid)=>{try{const stmt=q('delete from '+table+(uid?' where '+(table==='shop_posts'?'author_id':'uid')+'=?':''));await (uid?stmt.bind(uid):stmt).run()}catch(e){if(!String(e).includes('no such table')){cleanupWarning=true;console.error('Related record cleanup failed')}}}
@@ -144,5 +204,7 @@ if(!admin&&claimAwards===true&&['view','login','activate'].includes(op)){
  try{batch=await collect(DB,'live:'+me.id,history)}catch{console.error('Award receipt pending')}
 }
 const extra=extras(d,me)
-return send({...extra,...outcome,cleanupWarning:admin&&cleanupWarning?true:undefined,publicNames:admin?Boolean(d.publicNames):undefined,batch,issued,key,admin,team:d.team,unit:d.unit,name:me.name,bal:me.bal,users:d.users.slice(1).filter(u=>maySeeMember(u,me)&&(extra.canGive||u.bal>0)).map(({id,name,bal,staff,birthHash,adminOnly})=>({id:extra.canGive?id:'',name,bal,staff:extra.canGive?staff:undefined,hasBirth:admin?Boolean(birthHash):undefined,adminOnly:admin?Boolean(adminOnly):undefined})).sort((a,b)=>b.bal-a.bal),logs:history.slice(0,admin?history.length:100).map((x,i)=>({...x,actor:hiddenNames.has(x.actor)?'운영진':x.actor,voided:x.voided?{...x.voided,actor:hiddenNames.has(x.voided.actor)?'운영진':x.voided.actor}:undefined,ref:admin?ref(x,i,d):undefined,token:undefined}))})
+const device=admin?'':recoveryDevice(r),digest=device?await deviceHash(device):''
+const recoveryThisDevice=Boolean(digest&&Array.isArray(me.recovery?.devices)&&me.recovery.devices.some(x=>x.hash===digest&&x.end>Date.now()))
+return send({...extra,...outcome,recoveryThisDevice,cleanupWarning:admin&&cleanupWarning?true:undefined,publicNames:admin?Boolean(d.publicNames):undefined,batch,issued,key,admin,team:d.team,unit:d.unit,name:me.name,bal:me.bal,users:d.users.slice(1).filter(u=>maySeeMember(u,me)&&(extra.canGive||u.bal>0)).map(({id,name,bal,staff,birthHash,adminOnly})=>({id:extra.canGive?id:'',name,bal,staff:extra.canGive?staff:undefined,hasBirth:admin?Boolean(birthHash):undefined,adminOnly:admin?Boolean(adminOnly):undefined})).sort((a,b)=>b.bal-a.bal),logs:history.slice(0,admin?history.length:100).map((x,i)=>({...x,actor:hiddenNames.has(x.actor)?'운영진':x.actor,voided:x.voided?{...x.voided,actor:hiddenNames.has(x.voided.actor)?'운영진':x.voided.actor}:undefined,ref:admin?ref(x,i,d):undefined,token:undefined}))})
 }}

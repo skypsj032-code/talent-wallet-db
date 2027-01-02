@@ -36,6 +36,7 @@ export function extras(d,me){
  const admin=me.id==='admin',s=stats(visibleData(d,me)),earned=s.totals.get(me.id)||0,showHall=Boolean(d.showHall)
  return {goal:s.goal,showHall,hall:showHall?s.hall:[],earned,title:earned>=300?'달란트 마스터':earned>=100?'충성':earned>=30?'열정':'새싹',
  staff:me.staff||'',canGive:canGive(me),staffGivingEnabled:d.staffGivingEnabled!==false,presets:d.presets??defaults,items:d.items||[],
+ recoveryLast4:admin?'':(me.recovery?.last4||''),
  missions:missionList(d).filter(x=>admin||x.enabled),
  orders:(d.orders||[]).filter(x=>admin||x.user===me.id),audit:admin?(d.audit||[]).slice(0,30):[]}
 }
@@ -80,6 +81,7 @@ export async function operate(d,me,input,hash){
   target.birthSalt=target.birthSalt||target.salt
  }
  delete target.h;delete target.resetUntil;delete target.staff
+ if(target.recovery)target.recovery.devices=[]
  for(const k of Object.keys(d.sid))if(d.sid[k].id===id)delete d.sid[k]
  resetDone=target.name
  note=target.name+' 비밀번호 초기화 (생일 4자리로 재설정)'

@@ -1,6 +1,7 @@
 import { RECIPIENT_NAMES_SOURCE } from './recipient-names.js';
 import { SHOP_CLIENT_SOURCE } from './shop-client.js';
 import { MISSION_CLIENT_SOURCE } from './mission-client.js';
+import { RECOVERY_CLIENT_SOURCE } from './recovery-client.js';
 
 export const CLIENT_SCRIPT = `
 (() => {
@@ -60,6 +61,7 @@ export const CLIENT_SCRIPT = `
 
   ${SHOP_CLIENT_SOURCE}
   ${MISSION_CLIENT_SOURCE}
+  ${RECOVERY_CLIENT_SOURCE}
 
   function snowActive() {
     return typeof window.xmasSnow?.isOn === 'function' ? window.xmasSnow.isOn() : true;
@@ -340,11 +342,14 @@ export const CLIENT_SCRIPT = `
 
     const first = page === 'setup';
     const set = page === 'activate';
-    const title = first ? '관리자 최초 설정' : set ? '간편 비밀번호 4자리 설정' : '로그인';
+    const recover = page === 'recover';
+    const title = first ? '관리자 최초 설정' : set ? '간편 비밀번호 4자리 설정' : recover ? '비밀번호 찾기' : '로그인';
     const desc = first
       ? '관리자만 한 번 설정해 주세요. Cloudflare에 저장한 SETUP_KEY를 입력하세요.'
       : set
         ? '앞으로 로그인에 쓸 숫자 4자리만 정해 주세요. (생일과 다른 숫자)'
+        : recover
+          ? '부서원 계정에서 번호를 등록한 기기·브라우저로 새 비밀번호를 정해 주세요.'
         : '아이디에 본인 실명을 입력해 주세요.';
 
     const nm = fieldHtml({
@@ -408,7 +413,11 @@ export const CLIENT_SCRIPT = `
       : '';
 
     let fields = '';
-    if (set) {
+    if (recover) {
+      fields = fieldHtml({ name:'name', label:'실명 아이디', extra:'autocomplete="username" maxlength="30" placeholder="등록한 본인 실명"' }) +
+        fieldHtml({ name:'phone', label:'등록한 휴대폰 번호', type:'tel', extra:'inputmode="tel" autocomplete="tel" maxlength="13" placeholder="01012345678"' }) +
+        '<p class="panel-sub">문자는 발송되지 않아요. 미리 번호를 등록한 기기·브라우저에서 90일 동안 가능해요. 등록한 기기를 쓸 수 없거나 브라우저 데이터를 지웠다면 관리자에게 요청해 주세요.</p>' + pinSetupFields;
+    } else if (set) {
       fields = pinSetupFields;
     } else if (first) {
       fields =
@@ -442,7 +451,7 @@ export const CLIENT_SCRIPT = `
         '</div>';
     }
 
-    const submitLabel = first ? '관리자 계정 만들기' : set ? '4자리 비밀번호로 시작하기' : '내 지갑 열기';
+    const submitLabel = first ? '관리자 계정 만들기' : set ? '4자리 비밀번호로 시작하기' : recover ? '새 비밀번호 저장' : '내 지갑 열기';
 
     root.innerHTML =
       '<div class="auth-card">' +
@@ -450,13 +459,13 @@ export const CLIENT_SCRIPT = `
       '<div class="auth-body">' +
       stepTrack +
       '<div class="auth-head"><h2>' + esc(title) + '</h2><p id="loginIntro">' + esc(desc) + '</p></div>' +
-      '<form id="' + esc(first || set ? page : 'login') + '">' +
+      '<form id="' + esc(first || set || recover ? page : 'login') + '">' +
       fields +
-      '<button class="btn btn-ink" id="' + (first || set ? '' : 'loginSubmitBtn') + '" ' + (set || first ? 'disabled' : '') + '>' + esc(submitLabel) + '</button>' +
+      '<button class="btn btn-ink" id="' + (first || set || recover ? '' : 'loginSubmitBtn') + '" ' + (set || first || recover ? 'disabled' : '') + '>' + esc(submitLabel) + '</button>' +
       '</form>' +
-      (first || set
+      (first || set || recover
         ? '<div class="auth-alt"><button type="button" class="btn btn-ghost" data-screen="' + (first ? 'waiting' : 'member') + '">돌아가기</button></div>'
-        : '') +
+        : '<div class="auth-alt"><button type="button" class="btn btn-ghost" data-screen="recover">비밀번호 찾기</button></div>') +
       '</div></div>' +
       boardFooter;
 
@@ -1053,6 +1062,7 @@ export const CLIENT_SCRIPT = `
 
         bodyHtml =
           '<div id="goalBox"></div>' +
+          recoveryPanel(d) +
           '<section class="panel anim-in d2">' +
           '<div class="panel-head"><div class="panel-title-wrap"><h2 class="panel-title">' + ICONS.gift + '<span>최근 지급 내역</span></h2></div><span class="count-pill">' + d.logs.length + '건</span></div>' +
           '<div class="feed-list" id="recent">' + records(d) + '</div>' +
@@ -1133,6 +1143,17 @@ export const CLIENT_SCRIPT = `
         return note(d.error, 'error');
       }
 
+      let recoveryDeviceChecked = null;
+      if (op === 'recoveryEnroll' && d.recoverySaved) {
+        try {
+          const status = await request({ op:'view', key:d.key });
+          if (!status.error && !status.login) {
+            recoveryDeviceChecked = Boolean(status.recoveryThisDevice);
+            d.recoveryThisDevice = recoveryDeviceChecked;
+          }
+        } catch { /* The number was saved; a later view can recheck the browser. */ }
+      }
+
       const resetDone = d.resetDone;
       delete d.resetDone;
       const deletedUser = d.deletedUser;
@@ -1150,6 +1171,13 @@ export const CLIENT_SCRIPT = `
       if (d.verified) {
         pending = { name: data.name, pin: data.p ?? data.pin };
         return screen('activate');
+      }
+
+      if (d.recovered) {
+        clearShopImages(); clearMissionImages(); sessionStorage.removeItem('talentKey');
+        last = null; pending = {}; currentTab = '';
+        screen('member'); note('비밀번호를 변경했어요. 새 번호로 로그인해 주세요.', 'ok');
+        return;
       }
 
       if (d.setup || d.login || op === 'logout') {
@@ -1209,6 +1237,8 @@ export const CLIENT_SCRIPT = `
         previous.publicNames === d.publicNames &&
         previous.showHall === d.showHall &&
         previous.staffGivingEnabled === d.staffGivingEnabled &&
+        previous.recoveryLast4 === d.recoveryLast4 &&
+        previous.recoveryThisDevice === d.recoveryThisDevice &&
         JSON.stringify(previous.missions) === JSON.stringify(d.missions) &&
         previous.team === d.team &&
         previous.unit === d.unit &&
@@ -1293,6 +1323,10 @@ export const CLIENT_SCRIPT = `
         note('부서원 공개 설정을 저장했어요.', 'ok');
       } else if (op === 'saveMission') {
         note('미션 설정을 저장했어요.', 'ok');
+      } else if (op === 'recoveryEnroll') {
+        note(recoveryDeviceChecked === true ? '휴대폰 번호와 이 기기를 등록했어요.' : recoveryDeviceChecked === false ? '번호는 저장됐지만 이 기기를 확인하지 못했어요. 브라우저의 쿠키 설정을 확인해 주세요.' : '번호는 저장됐어요. 이 기기의 등록 상태를 다시 확인해 주세요.', recoveryDeviceChecked === true ? 'ok' : 'error');
+      } else if (op === 'recoveryRemove') {
+        note('등록한 휴대폰 번호를 삭제했어요.', 'ok');
       } else if (['add', 'settings', 'role', 'preset', 'item', 'goal', 'redeem', 'void', 'fulfill', 'refund', 'remove'].includes(op)) {
         note('저장했어요.', 'ok');
         if (op === 'redeem') window.xmasSound?.chime?.('ok');
@@ -1319,7 +1353,7 @@ export const CLIENT_SCRIPT = `
      ========================================================= */
   function checkPair(f) {
     const formId = f?.getAttribute?.('id');
-    if (!f || !['activate', 'setup'].includes(formId)) return true;
+    if (!f || !['activate', 'setup', 'recover'].includes(formId)) return true;
     const a = f.elements.p.value;
     const b = f.elements.repeat.value;
     const out = f.querySelector('#match');
@@ -1327,9 +1361,9 @@ export const CLIENT_SCRIPT = `
     let hasErr = false;
     let text = '';
 
-    if (formId === 'activate') {
+    if (formId === 'activate' || formId === 'recover') {
       const validPin = /^[0-9]{4}$/.test(a);
-      const sameAsBirth = Boolean(validPin && pending.pin && a === pending.pin);
+      const sameAsBirth = Boolean(formId === 'activate' && validPin && pending.pin && a === pending.pin);
       ok = validPin && !sameAsBirth && a === b;
       hasErr = Boolean(!/^[0-9]*$/.test(a) || !/^[0-9]*$/.test(b) || sameAsBirth || (validPin && b && a !== b));
       const msg =
@@ -1453,7 +1487,7 @@ export const CLIENT_SCRIPT = `
   for (const ev of ['input', 'change', 'focusin', 'pageshow']) window.addEventListener(ev, syncLogin);
   setInterval(() => {
     if (!document.hidden) syncLogin();
-    const pairForm = document.querySelector('form#setup, form#activate');
+    const pairForm = document.querySelector('form#setup, form#activate, form#recover');
     if (pairForm && !document.hidden) checkPair(pairForm);
   }, 500);
 
@@ -1804,6 +1838,11 @@ export const CLIENT_SCRIPT = `
     const v = Object.fromEntries(new FormData(f));
     if (v.n !== undefined && v.n !== '') v.n = Number(v.n);
     if (op === 'reset' && !v.pin) delete v.pin;
+
+    if (op === 'recoveryRemove') {
+      const ok = await confirmModal({ title:'비밀번호 찾기 번호 삭제', subtitle:'등록한 번호와 기기를 통한 비밀번호 찾기를 끌까요?', confirmLabel:'삭제', confirmClass:'btn-berry' });
+      if (!ok) return;
+    }
 
     if (op === 'saveMission') {
       v.reward = Number(v.reward); v.enabled = v.enabled === 'yes';
